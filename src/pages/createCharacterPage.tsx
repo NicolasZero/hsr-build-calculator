@@ -57,7 +57,7 @@ export default function TeamBuilderPage() {
 
     const handleNewCharacter = () => {
         resetCharacter()
-        toast.success(t('alerts.character_reset'))
+        toast.success(t('alerts.characterReset'))
     }
 
     return (
@@ -114,7 +114,6 @@ export default function TeamBuilderPage() {
             <RelicSelector className='bg-muted/40 px-4 py-2 border' />
 
             <BuffsSelector className='bg-muted/40 px-4 py-2 border' />
-
 
             <TotalStats className="bg-muted/40 px-4 py-2 border" />
 

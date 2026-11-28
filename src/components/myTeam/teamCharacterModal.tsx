@@ -15,6 +15,7 @@ interface TeamCharacterModalProps {
     onOpenChange: (open: boolean) => void
     characters: SavedCharacterBuild[]
     onSelect: (character: SavedCharacterBuild) => void
+    description?: string
 }
 
 function CharacterAvatar({ character }: { character: SavedCharacterBuild }) {
@@ -36,6 +37,7 @@ export default function TeamCharacterModal({
     onOpenChange,
     characters,
     onSelect,
+    description = "Elige una build guardada para agregarla a tu equipo.",
 }: TeamCharacterModalProps) {
     const [searchTerm, setSearchTerm] = useState("")
     const [pagination, setPagination] = useState({ searchTerm: "", visibleCount: PAGE_SIZE })
@@ -91,9 +93,7 @@ export default function TeamCharacterModal({
                         <SparkleIcon size={22} className="text-primary" />
                         <DialogTitle className="text-lg font-bold">Seleccionar personaje</DialogTitle>
                     </div>
-                    <DialogDescription>
-                        Elige una build guardada para agregarla a tu equipo.
-                    </DialogDescription>
+                        <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
 
                 {characters.length > 0 && (

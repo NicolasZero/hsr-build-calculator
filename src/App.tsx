@@ -8,6 +8,7 @@ import { TeamProvider } from "@/contexts/TeamProvider";
 const TeamPage = lazy(() => import('@/pages/teamPage'))
 const SavedCharactersPage = lazy(() => import('@/pages/savedCharactersPage'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))
+const SpeedCalculatorPage = lazy(() => import('@/pages/speedCalculatorPage'))
 const SettingsPage = lazy(() => import('@/pages/settingsPage'))
 
 
@@ -21,7 +22,7 @@ function App() {
           <Route path='characters' element={<SavedCharactersPage />} />
           <Route path='build-calc' element={<MaintenancePage />} />
           <Route path='dmg-calc' element={<DamageCalculatorPage />} />
-          <Route path='speed-calc' element={<MaintenancePage />} />
+          <Route path='speed-calc' element={<SpeedCalculatorPage />} />
           <Route path='teams' element={<TeamPage />} />
           <Route path='settings' element={<SettingsPage />} />
           <Route path='*' element={<Navigate to="/" replace />} />

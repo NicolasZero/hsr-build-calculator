@@ -79,7 +79,7 @@ function Field({
 
 export default function DamageCalculatorPage() {
     const { t } = useTranslation('stats');
-    const { activeTeam, teamMembers, teamStats, isLoading } = useTeam()
+    const { activeTeam, teamMembers, teamStats, teams, isLoading } = useTeam()
     const [isLoadTeamOpen, setIsLoadTeamOpen] = useState(false)
     const [selectedMemberId, setSelectedMemberId] = useState("")
     const [attackElement, setAttackElement] = useState<Element>("physical")
@@ -314,7 +314,7 @@ export default function DamageCalculatorPage() {
         )
     }
 
-    if (teamMembers.length === 0) {
+    if (teamMembers.length === 0 && teams.length === 0) {
         return (
             <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
                 <Card className="w-full max-w-lg text-center">

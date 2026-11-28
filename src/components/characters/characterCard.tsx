@@ -3,6 +3,7 @@ import type { SavedCharacterBuild } from "@/lib/indexedDB"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import CharacterImage from "@/components/characters/characterImage"
+import { useTranslation } from "react-i18next"
 
 interface CharacterCardProps {
     character: SavedCharacterBuild
@@ -24,6 +25,8 @@ export default function CharacterCard({
     onDelete,
 }: CharacterCardProps) {
     const isList = viewMode === "list"
+    const { t } = useTranslation('stats');
+    
 
     if (isList) {
         return (
@@ -39,7 +42,7 @@ export default function CharacterCard({
                 </div>
 
 
-                <p className="text-xs hidden md:block">Nv: {character.character?.lvl} - {character.character?.element}</p>
+                <p className="text-xs hidden md:block">Nv: {character.character?.lvl} - {t(`elements.${character.character?.element}`)}</p>
 
                 <div className="space-x-3">
                     <Button
