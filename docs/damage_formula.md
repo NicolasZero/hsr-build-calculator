@@ -42,7 +42,7 @@ Punchline Multiplier (if not has certified banger) = 1 + ((punchline * 5)/(Punch
 Nota:
 - Level Multiplier es un valor de una lista. ejm: Nivel 80 = 7535.1070. Hay una constante con la lista completa 
 - El sistema pide el ablity multiplier en la calculadora de daño
-- El daño de Exultacion casi siempre es un daño adicional.
+- El daño de Exultación casi siempre es un daño adicional.
 
 ---
 

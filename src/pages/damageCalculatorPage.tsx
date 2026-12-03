@@ -1,10 +1,11 @@
 import { useMemo, useState, type ChangeEvent, type SubmitEvent } from "react"
 import { Link } from "react-router"
-import { CalculatorIcon, CrosshairIcon, FolderOpenIcon, ImageIcon, PlusIcon, ShieldIcon, SwordIcon } from "@phosphor-icons/react"
+import { CalculatorIcon, CrosshairIcon, FolderOpenIcon, ImageIcon, PencilSimpleIcon, PlusIcon, ShieldIcon, SwordIcon, TrashIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DamageHistory, type DamageHistoryEntry } from "@/components/damage/damageHistory"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useTeam } from "@/contexts/teamContext"
@@ -36,6 +37,18 @@ const DAMAGE_TYPE_LABELS: Record<DamageType, string> = {
     general: "Daño General",
     elation: "Daño de Exultación",
     superBreak: "Daño de Super Break",
+}
+
+const MAX_ENEMIES = 7
+
+function createDefaultEnemy(index = 0): EnemyData {
+    const baseName = enemyDefault.name || "Enemigo"
+    return {
+        ...enemyDefault,
+        name: index === 0 ? baseName : `${baseName} ${index + 1}`,
+        weaknesses: [...(enemyDefault.weaknesses ?? [enemyDefault.weakness])],
+        elementalResistance: { ...enemyDefault.elementalResistance },
+    }
 }
 
 interface HitGroup {
@@ -92,11 +105,9 @@ export default function DamageCalculatorPage() {
     const [hitGroups, setHitGroups] = useState<HitGroup[]>([])
     const [hitGroupError, setHitGroupError] = useState("")
     const [damageType, setDamageType] = useState<DamageType>("general")
-    const [enemy, setEnemy] = useState<EnemyData>(() => ({
-        ...enemyDefault,
-        weaknesses: [...(enemyDefault.weaknesses ?? [enemyDefault.weakness])],
-        elementalResistance: { ...enemyDefault.elementalResistance },
-    }))
+    const [enemies, setEnemies] = useState<EnemyData[]>(() => [createDefaultEnemy(0)])
+    const [activeEnemyIndex, setActiveEnemyIndex] = useState(0)
+    const [editingEnemyIndex, setEditingEnemyIndex] = useState<number | null>(null)
     const [hasAttacked, setHasAttacked] = useState(false)
     const [damageHistory, setDamageHistory] = useState<DamageHistoryEntry[]>([])
 
@@ -112,7 +123,9 @@ export default function DamageCalculatorPage() {
     const chosenMember =
         teamMembers.find((member) => String(member.id) === selectedMemberId) ?? null
     const memberStats = chosenMember ? teamStats[chosenMember.id]?.total : null
-    const enemyImageUrl = useBlobUrl(enemy.image)
+    const enemy = enemies[activeEnemyIndex] ?? enemies[0]
+    const editingEnemy = editingEnemyIndex !== null ? enemies[editingEnemyIndex] ?? null : null
+    const editingEnemyImageUrl = useBlobUrl(editingEnemy?.image)
 
     const result = useMemo<DamageAttackResult | null>(() => {
         if (!hasAttacked || !chosenMember || !memberStats) return null
@@ -200,8 +213,94 @@ export default function DamageCalculatorPage() {
         attackTargetType, hitGroups,
     ])
 
+    const affectedEnemyResults = useMemo(() => {
+        if (!hasAttacked || !chosenMember || !memberStats) return []
+        if (attackTargetType !== "blast" && attackTargetType !== "aoe") return []
+
+        const character = chosenMember.build.character
+        const targets = enemies
+            .map((item, index) => ({ item, index }))
+            .filter(
+                ({ index }) =>
+                    index !== activeEnemyIndex &&
+                    (attackTargetType === "aoe" ||
+                        (attackTargetType === "blast" && Math.abs(index - activeEnemyIndex) === 1))
+            )
+
+        return targets.map(({ item, index }) => {
+            const calc = calculateDamage({
+                damageType,
+                baseStat: getStatValue(attackStat, character, memberStats),
+                damageBonus: memberStats.dmg,
+                originalDmg: memberStats.originalDmg,
+                critRate: memberStats.propCrit,
+                critDamage: memberStats.dmgCrit,
+                attackerLevel: Number(character.lvl) || 80,
+                enemyLevel: item.lvl,
+                enemyResistance: item.elementalResistance[attackElement] ?? 0,
+                resistancePenetration: memberStats.penRes,
+                defenseReduction: (item.defenseReduction ?? 0) + memberStats.redDef,
+                defenseIgnore: memberStats.redDef ?? 0,
+                vulnerability: (item.vulnerability ?? 0) + memberStats.vul,
+                mitigation: item.mitigation ?? 0,
+                toughnessBroken: item.toughnessBroken ?? false,
+                elation: memberStats.elation,
+                merrymake: memberStats.merrymake,
+                punchline: numberValue(punchline),
+                certifiedBanger: numberValue(certifiedBanger),
+                hasCertifiedBanger,
+                toughnessReduction: numberValue(toughnessReduction),
+                toughnessEfficiency: numberValue(toughnessEfficiency),
+                breakEffect: memberStats.breakEffect,
+                breakDamage: memberStats.breakDamage,
+                superBreakDamage: memberStats.superBreakDamage,
+                skillMultiplier: numberValue(skillMultiplier),
+            })
+
+            return {
+                index,
+                enemy: item,
+                result: calc,
+            }
+        })
+    }, [
+        hasAttacked, chosenMember, memberStats, enemies, activeEnemyIndex,
+        attackTargetType, damageType, attackStat, attackElement,
+        punchline, certifiedBanger, hasCertifiedBanger,
+        toughnessReduction, toughnessEfficiency, skillMultiplier,
+    ])
+
     const updateEnemy = <K extends keyof EnemyData>(key: K, value: EnemyData[K]) => {
-        setEnemy((current) => ({ ...current, [key]: value }))
+        if (editingEnemyIndex === null) return
+        setEnemies((current) =>
+            current.map((item, index) => (index === editingEnemyIndex ? { ...item, [key]: value } : item))
+        )
+    }
+
+    const addEnemy = () => {
+        if (enemies.length >= MAX_ENEMIES) return
+        setEnemies((current) => {
+            if (current.length >= MAX_ENEMIES) return current
+            const next = [...current, createDefaultEnemy(current.length)]
+            setActiveEnemyIndex(next.length - 1)
+            return next
+        })
+    }
+
+    const removeEnemy = (indexToRemove: number) => {
+        if (enemies.length <= 1) return
+        setEnemies((current) => current.filter((_, index) => index !== indexToRemove))
+        setActiveEnemyIndex((current) => {
+            if (current === indexToRemove) return Math.max(0, indexToRemove - 1)
+            if (current > indexToRemove) return current - 1
+            return current
+        })
+        setEditingEnemyIndex((current) => {
+            if (current === null) return null
+            if (current === indexToRemove) return null
+            if (current > indexToRemove) return current - 1
+            return current
+        })
     }
 
     const handleTeamLoaded = () => {
@@ -237,8 +336,8 @@ export default function DamageCalculatorPage() {
                 damageType: DAMAGE_TYPE_LABELS[damageType],
                 element: attackElement,
                 enemyName: enemy.name || "Enemigo",
-                damageLabel: canCrit ? "Daño esperado" : "Sin crítico",
-                damage: canCrit ? result.total.expected : result.total.nonCritical,
+                damageLabel: "Sin crítico",
+                damage: result.total.nonCritical,
                 registeredAt: Date.now(),
             },
         ])
@@ -283,7 +382,8 @@ export default function DamageCalculatorPage() {
     }
 
     const toggleWeakness = (element: Element) => {
-        const weaknesses = enemy.weaknesses ?? [enemy.weakness]
+        if (editingEnemyIndex === null || !editingEnemy) return
+        const weaknesses = editingEnemy.weaknesses ?? [editingEnemy.weakness]
         const isCurrentlyWeak = weaknesses.includes(element)
         const nextWeaknesses = isCurrentlyWeak
             ? weaknesses.filter((weakness) => weakness !== element)
@@ -293,15 +393,21 @@ export default function DamageCalculatorPage() {
         // Si se desmarca -> resistencia elemental pasa a 20.
         const nextResistance = isCurrentlyWeak ? 20 : 0
 
-        setEnemy((current) => ({
-            ...current,
-            weakness: nextWeaknesses[0] ?? "physical",
-            weaknesses: nextWeaknesses,
-            elementalResistance: {
-                ...current.elementalResistance,
-                [element]: nextResistance,
-            },
-        }))
+        setEnemies((current) =>
+            current.map((item, index) =>
+                index === editingEnemyIndex
+                    ? {
+                          ...item,
+                          weakness: nextWeaknesses[0] ?? "physical",
+                          weaknesses: nextWeaknesses,
+                          elementalResistance: {
+                              ...item.elementalResistance,
+                              [element]: nextResistance,
+                          },
+                      }
+                    : item
+            )
+        )
     }
 
     const canCrit = damageType !== "superBreak"
@@ -595,87 +701,218 @@ export default function DamageCalculatorPage() {
                 </section>
 
                 <section className="rounded-2xl border bg-muted/40 p-4 md:p-6">
-                    <div className="mb-4 flex items-center gap-2">
-                        <ShieldIcon size={22} className="text-primary" />
-                        <h2 className="text-lg font-semibold">Enemigo</h2>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
-                        <div className="grid content-start gap-4 sm:grid-cols-2">
-                            <Field label="Nombre">
-                                <Input value={enemy.name} onChange={(event) => updateEnemy("name", event.target.value)} />
-                            </Field>
-                            <Field label="Nivel">
-                                <Input type="number" min="1" value={enemy.lvl} onChange={(event) => updateEnemy("lvl", Math.max(1, numberValue(event.target.value)))} />
-                            </Field>
-                            <div className="sm:col-span-2">
-                                <span className="text-sm font-medium">Debilidades elementales</span>
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {ELEMENTS.map((element) => {
-                                        const selected = (enemy.weaknesses ?? [enemy.weakness]).includes(element)
-                                        return (
-                                            <label key={element} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${selected ? "border-primary bg-primary/10" : "bg-background/50"}`}>
-                                                <Checkbox
-                                                    checked={selected}
-                                                    onCheckedChange={() => toggleWeakness(element)}
-                                                />
-                                                <span>{t(`elements.${element}`)}</span>
-                                            </label>
-                                        )
-                                    })}
-                                </div>
-                            </div>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <ShieldIcon size={22} className="text-primary" />
+                            <h2 className="text-lg font-semibold">
+                                Enemigos ({enemies.length}/{MAX_ENEMIES})
+                            </h2>
                         </div>
-                        <label className="flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed bg-background/40 p-3 text-center text-sm text-muted-foreground">
-                            {enemyImageUrl ? (
-                                <img src={enemyImageUrl} alt={`Imagen de ${enemy.name || "enemigo"}`} className="h-40 w-full rounded-lg object-cover" />
-                            ) : (
-                                <>
-                                    <ImageIcon size={28} className="mb-2" />
-                                    Añadir imagen del enemigo
-                                </>
-                            )}
-                            <input className="sr-only" type="file" accept="image/*" onChange={handleEnemyImage} />
-                        </label>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={addEnemy}
+                            disabled={enemies.length >= MAX_ENEMIES}
+                        >
+                            <PlusIcon size={16} />
+                            Agregar enemigo
+                        </Button>
                     </div>
 
-                    <details className="mt-5 rounded-xl border bg-background/40 p-4">
-                        <summary className="cursor-pointer font-medium">Opciones avanzadas del enemigo</summary>
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {ELEMENTS.map((element) => (
-                                <Field key={element} label={`RES ${t(`elements.${element}`)} (%)`}>
-                                    <Input
-                                        type="number"
-                                        step="any"
-                                        value={enemy.elementalResistance[element]}
-                                        onChange={(event) => setEnemy((current) => ({
-                                            ...current,
-                                            elementalResistance: {
-                                                ...current.elementalResistance,
-                                                [element]: numberValue(event.target.value),
-                                            },
-                                        }))}
-                                    />
-                                </Field>
-                            ))}
-                            <Field label="Reducción de DEF (%)">
-                                <Input type="number" min="0" max="100" step="any" value={enemy.defenseReduction ?? 0} onChange={(event) => updateEnemy("defenseReduction", numberValue(event.target.value))} />
-                            </Field>
-                            <Field label="Vulnerabilidad (%)">
-                                <Input type="number" min="0" step="any" value={enemy.vulnerability ?? 0} onChange={(event) => updateEnemy("vulnerability", numberValue(event.target.value))} />
-                            </Field>
-                            <Field label="Mitigación de daño (%)">
-                                <Input type="number" min="0" max="100" step="any" value={enemy.mitigation ?? 0} onChange={(event) => updateEnemy("mitigation", numberValue(event.target.value))} />
-                            </Field>
-                            <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border px-3 py-2 text-sm">
-                                <Checkbox
-                                    checked={enemy.toughnessBroken ?? false}
-                                    onCheckedChange={(checked) => updateEnemy("toughnessBroken", checked === true)}
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {enemies.map((item, index) => {
+                            const isActive = index === activeEnemyIndex
+                            const isAffected =
+                                !isActive &&
+                                (attackTargetType === "aoe" ||
+                                    (attackTargetType === "blast" && Math.abs(index - activeEnemyIndex) === 1))
+
+                            return (
+                                <EnemyCard
+                                    key={index}
+                                    enemy={item}
+                                    isActive={isActive}
+                                    isAffected={isAffected}
+                                    canRemove={enemies.length > 1}
+                                    onSelect={() => setActiveEnemyIndex(index)}
+                                    onEdit={() => setEditingEnemyIndex(index)}
+                                    onRemove={() => removeEnemy(index)}
+                                    translateElement={(element) => t(`elements.${element}`)}
                                 />
-                                <span>Firmeza rota</span>
-                            </label>
-                        </div>
-                    </details>
+                            )
+                        })}
+                    </div>
                 </section>
+
+                <Dialog
+                    open={editingEnemy !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setEditingEnemyIndex(null)
+                    }}
+                >
+                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Editar enemigo</DialogTitle>
+                            <DialogDescription>
+                                Configura el nombre, nivel, debilidades y opciones avanzadas del enemigo.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {editingEnemy && (
+                            <div className="space-y-5">
+                                <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_200px]">
+                                    <div className="grid content-start gap-4 sm:grid-cols-2">
+                                        <Field label="Nombre">
+                                            <Input
+                                                value={editingEnemy.name}
+                                                onChange={(event) => updateEnemy("name", event.target.value)}
+                                            />
+                                        </Field>
+                                        <Field label="Nivel">
+                                            <Input
+                                                type="number"
+                                                min="1"
+                                                value={editingEnemy.lvl}
+                                                onChange={(event) =>
+                                                    updateEnemy("lvl", Math.max(1, numberValue(event.target.value)))
+                                                }
+                                            />
+                                        </Field>
+                                        <div className="sm:col-span-2">
+                                            <span className="text-sm font-medium">Debilidades elementales</span>
+                                            <div className="mt-2 flex flex-wrap gap-2">
+                                                {ELEMENTS.map((element) => {
+                                                    const selected = (
+                                                        editingEnemy.weaknesses ?? [editingEnemy.weakness]
+                                                    ).includes(element)
+                                                    return (
+                                                        <label
+                                                            key={element}
+                                                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                                                                selected
+                                                                    ? "border-primary bg-primary/10"
+                                                                    : "bg-background/50"
+                                                            }`}
+                                                        >
+                                                            <Checkbox
+                                                                checked={selected}
+                                                                onCheckedChange={() => toggleWeakness(element)}
+                                                            />
+                                                            <span>{t(`elements.${element}`)}</span>
+                                                        </label>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <label className="flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed bg-background/40 p-3 text-center text-sm text-muted-foreground">
+                                        {editingEnemyImageUrl ? (
+                                            <img
+                                                src={editingEnemyImageUrl}
+                                                alt={`Imagen de ${editingEnemy.name || "enemigo"}`}
+                                                className="h-40 w-full rounded-lg object-cover"
+                                            />
+                                        ) : (
+                                            <>
+                                                <ImageIcon size={28} className="mb-2" />
+                                                Añadir imagen del enemigo
+                                            </>
+                                        )}
+                                        <input
+                                            className="sr-only"
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleEnemyImage}
+                                        />
+                                    </label>
+                                </div>
+
+                                <div className="rounded-xl border bg-background/40 p-4">
+                                    <p className="font-medium">Opciones avanzadas del enemigo</p>
+                                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                        {ELEMENTS.map((element) => (
+                                            <Field key={element} label={`RES ${t(`elements.${element}`)} (%)`}>
+                                                <Input
+                                                    type="number"
+                                                    step="any"
+                                                    value={editingEnemy.elementalResistance[element]}
+                                                    onChange={(event) => {
+                                                        if (editingEnemyIndex === null) return
+                                                        const value = numberValue(event.target.value)
+                                                        setEnemies((current) =>
+                                                            current.map((item, index) =>
+                                                                index === editingEnemyIndex
+                                                                    ? {
+                                                                          ...item,
+                                                                          elementalResistance: {
+                                                                              ...item.elementalResistance,
+                                                                              [element]: value,
+                                                                          },
+                                                                      }
+                                                                    : item
+                                                            )
+                                                        )
+                                                    }}
+                                                />
+                                            </Field>
+                                        ))}
+                                        <Field label="Reducción de DEF (%)">
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="any"
+                                                value={editingEnemy.defenseReduction ?? 0}
+                                                onChange={(event) =>
+                                                    updateEnemy("defenseReduction", numberValue(event.target.value))
+                                                }
+                                            />
+                                        </Field>
+                                        <Field label="Vulnerabilidad (%)">
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                step="any"
+                                                value={editingEnemy.vulnerability ?? 0}
+                                                onChange={(event) =>
+                                                    updateEnemy("vulnerability", numberValue(event.target.value))
+                                                }
+                                            />
+                                        </Field>
+                                        <Field label="Mitigación de daño (%)">
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="any"
+                                                value={editingEnemy.mitigation ?? 0}
+                                                onChange={(event) =>
+                                                    updateEnemy("mitigation", numberValue(event.target.value))
+                                                }
+                                            />
+                                        </Field>
+                                        <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border px-3 py-2 text-sm">
+                                            <Checkbox
+                                                checked={editingEnemy.toughnessBroken ?? false}
+                                                onCheckedChange={(checked) =>
+                                                    updateEnemy("toughnessBroken", checked === true)
+                                                }
+                                            />
+                                            <span>Firmeza rota</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <DialogFooter>
+                            <Button type="button" onClick={() => setEditingEnemyIndex(null)}>
+                                Listo
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
 
                 <Button type="submit" size="lg" className="h-11 self-start px-6" disabled={!chosenMember || !memberStats}>
                     <SwordIcon size={19} />
@@ -696,15 +933,32 @@ export default function DamageCalculatorPage() {
                             {attackTargetType === "bounce" ? "Daño total del ataque" : "Daño estimado por impacto"}
                         </p>
                     </div>
-                    <div className={`grid gap-3 ${canCrit ? "sm:grid-cols-3" : "sm:grid-cols-1 max-w-sm"}`}>
+                    <div className={`grid gap-3 ${canCrit ? "sm:grid-cols-2" : "sm:grid-cols-1 max-w-sm"}`}>
                         <DamageResult label="Sin crítico" value={result.total.nonCritical} />
                         {canCrit && (
-                            <>
-                                <DamageResult label="Crítico" value={result.total.critical} />
-                                <DamageResult label="Daño esperado" value={result.total.expected} highlighted />
-                            </>
+                            <DamageResult label="Crítico" value={result.total.critical} highlighted />
                         )}
                     </div>
+                    {affectedEnemyResults.length > 0 && (
+                        <div className="mt-4 rounded-xl border bg-background/60 p-4">
+                            <h3 className="text-sm font-medium">Enemigos afectados ({affectedEnemyResults.length})</h3>
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                {affectedEnemyResults.map(({ index, enemy: affected, result: affectedResult }) => (
+                                    <div key={index} className="rounded-lg border bg-background/80 p-3 text-sm">
+                                        <p className="font-medium">
+                                            {affected.name || "Enemigo"} <span className="text-xs text-muted-foreground">(Nv. {affected.lvl})</span>
+                                        </p>
+                                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                            <span>Sin crítico: <strong className="text-foreground tabular-nums">{displayNumber(affectedResult.nonCritical)}</strong></span>
+                                            {canCrit && (
+                                                <span>Crítico: <strong className="text-foreground tabular-nums">{displayNumber(affectedResult.critical)}</strong></span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <Button type="button" className="mt-4" onClick={registerDamage}>
                         <PlusIcon size={18} />
                         Registrar daño
@@ -814,6 +1068,111 @@ function TeamMemberBadge({
                 </span>
             )}
             <span><span className="text-muted-foreground">{member.slot}.</span> {member.name}</span>
+        </div>
+    )
+}
+
+function EnemyCard({
+    enemy,
+    isActive,
+    isAffected,
+    canRemove,
+    onSelect,
+    onEdit,
+    onRemove,
+    translateElement,
+}: {
+    enemy: EnemyData
+    isActive: boolean
+    isAffected: boolean
+    canRemove: boolean
+    onSelect: () => void
+    onEdit: () => void
+    onRemove: () => void
+    translateElement: (element: Element) => string
+}) {
+    const imageUrl = useBlobUrl(enemy.image)
+    const weaknesses = enemy.weaknesses ?? [enemy.weakness]
+
+    return (
+        <div
+            onClick={onSelect}
+            className={`flex cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3 transition-colors ${
+                isActive
+                    ? "border-primary bg-primary/10"
+                    : isAffected
+                      ? "border-amber-500/50 bg-amber-500/10"
+                      : "bg-background/60 hover:bg-background/80"
+            }`}
+        >
+            <div className="flex items-start gap-3">
+                {imageUrl ? (
+                    <img
+                        src={imageUrl}
+                        alt={`Imagen de ${enemy.name || "enemigo"}`}
+                        className="size-12 shrink-0 rounded-lg object-cover"
+                    />
+                ) : (
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <ShieldIcon size={20} />
+                    </div>
+                )}
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="truncate font-medium">{enemy.name || "Enemigo"}</p>
+                        {isActive && (
+                            <span className="shrink-0 rounded bg-primary/20 px-1.5 py-0.5 text-xs font-medium text-primary">
+                                Objetivo
+                            </span>
+                        )}
+                        {!isActive && isAffected && (
+                            <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                Afectado
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Nivel {enemy.lvl}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                        {weaknesses.map((element) => (
+                            <span
+                                key={element}
+                                className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                            >
+                                {translateElement(element)}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={(event) => {
+                        event.stopPropagation()
+                        onEdit()
+                    }}
+                >
+                    <PencilSimpleIcon size={14} />
+                    Editar
+                </Button>
+                {canRemove && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={(event) => {
+                            event.stopPropagation()
+                            onRemove()
+                        }}
+                        aria-label={`Eliminar ${enemy.name || "enemigo"}`}
+                    >
+                        <TrashIcon size={14} />
+                    </Button>
+                )}
+            </div>
         </div>
     )
 }
