@@ -24,6 +24,8 @@ import {
 } from "@/utils/calculateDamage"
 import { ELEMENTS } from "@/const/element"
 import { useTranslation } from 'react-i18next';
+import uhEtoBleh from '@/assets/uh_eto_bleh.webp'
+
 
 type AttackStat = "atk" | "hp" | "def"
 
@@ -397,14 +399,14 @@ export default function DamageCalculatorPage() {
             current.map((item, index) =>
                 index === editingEnemyIndex
                     ? {
-                          ...item,
-                          weakness: nextWeaknesses[0] ?? "physical",
-                          weaknesses: nextWeaknesses,
-                          elementalResistance: {
-                              ...item.elementalResistance,
-                              [element]: nextResistance,
-                          },
-                      }
+                        ...item,
+                        weakness: nextWeaknesses[0] ?? "physical",
+                        weaknesses: nextWeaknesses,
+                        elementalResistance: {
+                            ...item.elementalResistance,
+                            [element]: nextResistance,
+                        },
+                    }
                     : item
             )
         )
@@ -422,9 +424,12 @@ export default function DamageCalculatorPage() {
 
     if (teamMembers.length === 0 && teams.length === 0) {
         return (
-            <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
+            <main className="mx-auto flex flex-col min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
+                <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
+
                 <Card className="w-full max-w-lg text-center">
                     <CardHeader>
+
                         <CardTitle className="text-xl">No hay personajes en tu equipo</CardTitle>
                         <CardDescription>
                             Agrega personajes a un equipo para usar la calculadora de daño.
@@ -789,11 +794,10 @@ export default function DamageCalculatorPage() {
                                                     return (
                                                         <label
                                                             key={element}
-                                                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
-                                                                selected
-                                                                    ? "border-primary bg-primary/10"
-                                                                    : "bg-background/50"
-                                                            }`}
+                                                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${selected
+                                                                ? "border-primary bg-primary/10"
+                                                                : "bg-background/50"
+                                                                }`}
                                                         >
                                                             <Checkbox
                                                                 checked={selected}
@@ -844,12 +848,12 @@ export default function DamageCalculatorPage() {
                                                             current.map((item, index) =>
                                                                 index === editingEnemyIndex
                                                                     ? {
-                                                                          ...item,
-                                                                          elementalResistance: {
-                                                                              ...item.elementalResistance,
-                                                                              [element]: value,
-                                                                          },
-                                                                      }
+                                                                        ...item,
+                                                                        elementalResistance: {
+                                                                            ...item.elementalResistance,
+                                                                            [element]: value,
+                                                                        },
+                                                                    }
                                                                     : item
                                                             )
                                                         )
@@ -1097,13 +1101,12 @@ function EnemyCard({
     return (
         <div
             onClick={onSelect}
-            className={`flex cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3 transition-colors ${
-                isActive
-                    ? "border-primary bg-primary/10"
-                    : isAffected
-                      ? "border-amber-500/50 bg-amber-500/10"
-                      : "bg-background/60 hover:bg-background/80"
-            }`}
+            className={`flex cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3 transition-colors ${isActive
+                ? "border-primary bg-primary/10"
+                : isAffected
+                    ? "border-amber-500/50 bg-amber-500/10"
+                    : "bg-background/60 hover:bg-background/80"
+                }`}
         >
             <div className="flex items-start gap-3">
                 {imageUrl ? (

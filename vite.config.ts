@@ -1,9 +1,20 @@
 import path from "path"
-import { defineConfig } from 'vite'
+import { defineConfig, type PluginOption } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-// import { visualizer } from 'rollup-plugin-visualizer'
+import { visualizer } from 'rollup-plugin-visualizer'
 import tailwindcss from '@tailwindcss/vite'
 import babel from '@rolldown/plugin-babel'
+
+const compilerPreset = reactCompilerPreset();
+
+compilerPreset.rolldown.filter ??= {}
+compilerPreset.rolldown.filter.id = {
+  exclude: [
+    'src/utils/**',
+    'src/const/**',
+  ],
+}
+
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,7 +22,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
-    // visualizer({ filename: 'report.html' }) as PluginOption,
+    visualizer({ filename: 'report.html' }) as PluginOption,
   ],
   server: {
     watch: {

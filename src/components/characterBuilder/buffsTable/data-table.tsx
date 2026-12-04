@@ -22,7 +22,7 @@ interface DataTableProps {
     onEdit?: (buff: BuffData) => void
 }
 
-export function DataTable({
+export default function DataTable({
     columns,
     data,
     onDelete,

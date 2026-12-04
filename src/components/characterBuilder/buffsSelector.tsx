@@ -1,12 +1,14 @@
-import { useState } from "react"
-import { columns } from "./buffsTable/columns"
-import { DataTable } from "./buffsTable/data-table"
+import { Suspense, useState, lazy } from "react"
 import NewBuffModal from "./buffsTable/buffModal"
 import ConfirmModal from "@/components/characterBuilder/buffsTable/deleteBuff"
 import { buffOrigin, buffTarget, buffType, statBuffDependiente } from "@/const/buffType"
 import { TEAM_SIZE } from "@/const/team"
 import type { BuffData, StatBuffDependent } from "@/schema/buffData"
 import { useCharacter } from "@/contexts/teamContext"
+
+const BuffsDataTable = lazy(() =>
+    import("@/components/characterBuilder/buffsTable/buffsDataTable")
+)
 
 function isOption<T extends readonly string[]>(
     options: T,
@@ -179,7 +181,14 @@ export default function BuffsSelector({ className }: { className?: string }) {
                 setOpenModal={setConfirmModal}
                 onSubmit={() => deleteBuff(buffToDeleteId)}
             />
-            <DataTable columns={columns} data={buffs} onDelete={handleDeleteModal} onEdit={handleEditModal} />
+
+            <Suspense fallback={<div>Cargando buffs...</div>}>
+                <BuffsDataTable
+                    data={buffs}
+                    onDelete={handleDeleteModal}
+                    onEdit={handleEditModal}
+                />
+            </Suspense>
         </section>
     )
 }

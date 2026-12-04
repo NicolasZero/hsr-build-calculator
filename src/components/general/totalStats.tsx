@@ -1,10 +1,11 @@
-import StatsChart from "@/components/general/statsChart"
 import type { Character } from "@/schema/character"
 import type { BuffType, TotalStatsValues } from "@/schema/buffData"
 import { useTranslation } from "react-i18next"
-import { useState } from "react"
+import { Suspense, useState, lazy } from "react"
 import { Button } from "@/components/ui/button"
 import { MoreInfo } from "@/components/general/moreInfo"
+
+const StatsChart = lazy(() => import("@/components/general/statsChart"))
 
 interface StatItemConfig {
     buff: keyof TotalStatsValues
@@ -94,9 +95,10 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
                     })}
                 </ul>
 
-
                 <div className="w-full overflow-auto border">
-                    <StatsChart data={chartData} />
+                    <Suspense fallback={<div>Cargando gráfico...</div>}>
+                        <StatsChart data={chartData} />
+                    </Suspense>
                 </div>
             </section>
         </>

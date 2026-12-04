@@ -92,7 +92,11 @@ export default function TeamStatsChart({ teamMembers, contributions }: TeamStats
     }, [])
 
     const [visibleStats, setVisibleStats] = useState(() => visibleBuff.map((buff) => buff))
-    const visibleData = chartData.filter(({ buff }) => visibleStats.includes(buff))
+    // const visibleData =  chartData.filter(({ buff }) => visibleStats.includes(buff))
+    const visibleData = useMemo(
+        () => chartData.filter(({ buff }) => visibleStats.includes(buff)),
+        [chartData, visibleStats]
+    )
 
     const toggleStat = (stat: BuffType) => {
         setVisibleStats((current) =>

@@ -1,10 +1,13 @@
 import { Routes, Route, Navigate } from 'react-router'
-import Layout from './components/layout/layout'
 import { lazy } from 'react'
-import CharacterBuilderPage from '@/pages/createCharacterPage'
-import MaintenancePage from './pages/maintenance'
+import Layout from './components/layout/layout'
 import { TeamProvider } from "@/contexts/TeamProvider";
 
+import CharacterBuilderPage from '@/pages/createCharacterPage'
+
+// import MaintenancePage from './pages/maintenance'
+
+const MaintenancePage = lazy(() => import('@/pages/maintenance'))
 const TeamPage = lazy(() => import('@/pages/teamPage'))
 const SavedCharactersPage = lazy(() => import('@/pages/savedCharactersPage'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))

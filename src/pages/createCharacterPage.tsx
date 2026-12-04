@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useCharacter, useTeam } from '@/contexts/teamContext'
 import { validation } from '@/utils/validation'
 import { FolderOpenIcon, PlusIcon, FloppyDiskIcon, PencilIcon } from '@phosphor-icons/react'
@@ -8,8 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from "sonner"
 import BaseData from '@/components/characterBuilder/baseData'
 import RelicSelector from '@/components/characterBuilder/relicSelector'
-import TotalStats from '@/components/characterBuilder/characterStats'
 import BuffsSelector from '@/components/characterBuilder/buffsSelector'
+
+const TotalStats = lazy(() => import('@/components/characterBuilder/characterStats'))
 
 export default function TeamBuilderPage() {
     const navigate = useNavigate()
@@ -115,7 +116,9 @@ export default function TeamBuilderPage() {
 
             <BuffsSelector className='bg-muted/40 px-4 py-2 border' />
 
-            <TotalStats className="bg-muted/40 px-4 py-2 border" />
+            <Suspense fallback={<div>Cargando gráfico...</div>}>
+                <TotalStats className="bg-muted/40 px-4 py-2 border" />
+            </Suspense>
 
             {/* Botones de acción inferior */}
             <section className='flex items-center justify-end gap-3 flex-wrap'>

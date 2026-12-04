@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { Suspense, useState, lazy } from "react"
 import { ChartBarIcon } from "@phosphor-icons/react"
-import TotalStats from "@/components/general/totalStats"
-import TeamStatsChart from "@/components/myTeam/teamStatsChart"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useTeam } from "@/contexts/teamContext"
+
+const TotalStats = lazy(() => import("@/components/general/totalStats"))
+const TeamStatsChart = lazy(() => import("@/components/myTeam/teamStatsChart"))
 
 export default function TeamCharacterStats() {
     const { teamMembers, teamStats } = useTeam()
@@ -51,10 +52,12 @@ export default function TeamCharacterStats() {
             ) : (
                 <div className="flex flex-col gap-6">
                     <div>
-                        <TotalStats
-                            total={stats.total}
-                            character={selectedMember.build?.character}
-                        />
+                        <Suspense fallback={<div>Cargando estadísticas...</div>}>
+                            <TotalStats
+                                total={stats.total}
+                                character={selectedMember.build?.character}
+                            />
+                        </Suspense>
                     </div>
                     <section className="rounded-xl border bg-background/60 p-3 md:p-4">
                         <div className="mb-3">
@@ -63,10 +66,12 @@ export default function TeamCharacterStats() {
                                 Cada barra muestra cuánto aporta cada personaje a las estadísticas seleccionadas.
                             </p>
                         </div>
-                        <TeamStatsChart
-                            teamMembers={teamMembers}
-                            contributions={stats.contributions}
-                        />
+                        <Suspense fallback={<div>Cargando estadísticas...</div>}>
+                            <TeamStatsChart
+                                teamMembers={teamMembers}
+                                contributions={stats.contributions}
+                            />
+                        </Suspense>
                     </section>
                 </div>
             )}
