@@ -106,7 +106,7 @@ export default function TeamManagement() {
                     <FolderOpenIcon size={18} />
                     Cargar equipo
                     {teams.length > 0 && (
-                        <span className="ml-1 rounded-full bg-primary/10 px-1.5 text-xs text-primary dark:bg-cyan-950">
+                        <span className="ml-1 bg-primary/10 px-1.5 text-xs text-primary dark:bg-cyan-950">
                             {teams.length}
                         </span>
                     )}

@@ -55,10 +55,10 @@ export function EnemyCard({
                     <img
                         src={imageUrl}
                         alt={`Imagen de ${enemy.name || "enemigo"}`}
-                        className="size-20 md:size-26 shrink-0 rounded-lg object-cover"
+                        className="size-20 md:size-26 shrink-0 object-cover"
                     />
                 ) : (
-                    <div className="flex size-12 md:size-20 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <div className="flex size-12 md:size-20 shrink-0 items-center justify-center bg-muted text-muted-foreground">
                         <ShieldIcon size={20} />
                     </div>
                 )}

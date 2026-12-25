@@ -542,7 +542,7 @@ export default function DamageCalculatorPage() {
                     </div>
 
                     {attackTargetType === "bounce" && (
-                        <div className="mt-4 rounded-lg border p-4">
+                        <div className="mt-4 border p-4">
                             <h3 className="font-medium">Grupos de impactos del rebote</h3>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Agrega cada multiplicador y cuántas veces impacta. Por ejemplo: 100% × 1 y 50% × 3.
@@ -613,7 +613,7 @@ export default function DamageCalculatorPage() {
                     {/* Campos específicos de Exultación */}
                     {damageType === "elation" && (
                         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border px-3 py-2 text-sm">
+                            <label className="flex cursor-pointer items-center gap-2 self-end border px-3 py-2 text-sm">
                                 <Checkbox
                                     checked={hasCertifiedBanger}
                                     onCheckedChange={(checked) => setHasCertifiedBanger(checked === true)}
@@ -683,7 +683,7 @@ export default function DamageCalculatorPage() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+                            <p className="border border-dashed px-3 py-2 text-sm text-muted-foreground">
                                 Elige un integrante
                             </p>
                         )}
@@ -779,7 +779,7 @@ export default function DamageCalculatorPage() {
                             <h3 className="text-sm font-medium">Enemigos afectados ({affectedEnemyResults.length})</h3>
                             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 {affectedEnemyResults.map(({ index, enemy: affected, result: affectedResult }) => (
-                                    <div key={index} className="rounded-lg border bg-background/80 p-3 text-sm">
+                                    <div key={index} className="border bg-background/80 p-3 text-sm">
                                         <p className="font-medium">
                                             {affected.name || "Enemigo"} <span className="text-xs text-muted-foreground">(Nv. {affected.lvl})</span>
                                         </p>
@@ -799,7 +799,7 @@ export default function DamageCalculatorPage() {
                         Registrar daño
                     </Button>
                     {attackTargetType === "bounce" && (
-                        <div className="mt-4 rounded-lg border bg-background/60 p-4">
+                        <div className="mt-4 border bg-background/60 p-4">
                             <h3 className="font-medium">Desglose de impactos</h3>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {result.segments.reduce((total, segment) => total + segment.hits, 0)} impactos en total

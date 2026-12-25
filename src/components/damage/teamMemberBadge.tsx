@@ -17,12 +17,12 @@ export function TeamMemberBadge({
             type="button"
             onClick={onClick}
             aria-pressed={selected}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${selected ? "border-primary bg-primary/10" : "border-border bg-background/50 hover:bg-muted"} ${onClick ? "cursor-pointer" : ""}`}
+            className={`flex items-center gap-2 border px-3 py-2 text-sm transition-colors ${selected ? "border-primary bg-primary/10" : "border-border bg-background/50 hover:bg-muted"} ${onClick ? "cursor-pointer" : ""}`}
         >
             {imageUrl ? (
-                <img src={imageUrl} alt="" className="size-8 rounded-full object-cover" />
+                <img src={imageUrl} alt="" className="size-8 object-cover" />
             ) : (
-                <span className="flex size-8 items-center justify-center rounded-full bg-muted font-semibold">
+                <span className="flex size-8 items-center justify-center bg-muted font-semibold">
                     {member.name.slice(0, 1).toUpperCase()}
                 </span>
             )}

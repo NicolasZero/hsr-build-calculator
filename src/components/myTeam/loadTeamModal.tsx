@@ -70,17 +70,17 @@ export function LoadTeamModal({
                     </DialogHeader>
 
                     {isLoading ? (
-                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                        <p className="border border-dashed p-8 text-center text-sm text-muted-foreground">
                             Cargando equipos...
                         </p>
                     ) : teams.length === 0 ? (
-                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                        <p className="border border-dashed p-8 text-center text-sm text-muted-foreground">
                             Todavía no hay equipos guardados.
                         </p>
                     ) : (
                         <div className="space-y-2">
                             {teams.map((team) => (
-                                <div key={team.id} className="flex items-center gap-2 rounded-xl border p-3">
+                                <div key={team.id} className="flex items-center gap-2 border p-3">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-medium">{team.name}</p>
                                         <p className="text-xs text-muted-foreground">

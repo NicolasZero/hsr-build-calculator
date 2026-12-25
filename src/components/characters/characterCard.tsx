@@ -34,8 +34,8 @@ export default function CharacterCard({
                 <div>
                     <span className="truncate me-2">{character.name}</span>
                     {isCurrent && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                        <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
+                            <span className="w-2 h-2 bg-primary animate-pulse" />
                             En edición
                         </span>
                     )}
@@ -84,8 +84,8 @@ export default function CharacterCard({
                     <CardTitle className="flex items-center justify-between gap-2">
                         <span className="truncate">{character.name}</span>
                         {isCurrent && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                            <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
+                                <span className="w-2 h-2 bg-primary animate-pulse" />
                                 En edición
                             </span>
                         )}

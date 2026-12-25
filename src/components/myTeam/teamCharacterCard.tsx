@@ -22,13 +22,13 @@ export default function TeamCharacterCard({
 }: Props) {
 
     return (
-        <article className="flex items-center gap-3 rounded-xl border bg-background p-3">
+        <article className="flex items-center gap-3 border bg-background p-3">
             <CharacterPortrait className="w-[35%] h-37.5" build={selectedBuild} onClick={() => openCharacterModal(id)} />
 
             <section className="flex-1 h-full flex flex-col justify-between">
                 {isEditing && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                        <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                    <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
+                        <span className="w-2 h-2 bg-primary animate-pulse" />
                         En edición
                     </span>
                 )}

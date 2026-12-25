@@ -86,12 +86,12 @@ export default function TeamCharacterSelector() {
             </div>
 
             {error ? (
-                <div className="rounded-xl border border-destructive/50 bg-destructive/5 px-4 py-6 text-center">
+                <div className="border border-destructive/50 bg-destructive/5 px-4 py-6 text-center">
                     <p className="font-medium text-destructive">No se pudieron cargar los personajes</p>
                     <p className="mt-1 text-sm text-muted-foreground">{error}</p>
                 </div>
             ) : savedCharacters.length === 0 ? (
-                <div className="rounded-xl border border-dashed px-4 py-10 text-center">
+                <div className="border border-dashed px-4 py-10 text-center">
                     <p className="font-medium">No hay personajes guardados</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Guarda personajes desde el Constructor de Personaje para agregarlos a tu equipo.

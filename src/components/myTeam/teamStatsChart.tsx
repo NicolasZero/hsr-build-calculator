@@ -151,7 +151,7 @@ export default function TeamStatsChart({ teamMembers, contributions }: TeamStats
                         >
                             <span
                                 aria-hidden="true"
-                                className="mr-1.5 inline-block h-2 w-2 rounded-full"
+                                className="mr-1.5 inline-block h-2 w-2"
                                 style={{ backgroundColor: CHART_COLORS[index] }}
                             />
                             {member.slot}. {member.name}

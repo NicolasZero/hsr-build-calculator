@@ -46,7 +46,7 @@ export default function TeamCharacterStats() {
             </div>
 
             {!selectedMember || !stats ? (
-                <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+                <p className="border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
                     Agrega un personaje al equipo para ver sus estadísticas.
                 </p>
             ) : (
@@ -59,7 +59,7 @@ export default function TeamCharacterStats() {
                             />
                         </Suspense>
                     </div>
-                    <section className="rounded-xl border bg-background/60 p-3 md:p-4">
+                    <section className="border bg-background/60 p-3 md:p-4">
                         <div className="mb-3">
                             <h3 className="font-semibold">Aporte de buffs por integrante</h3>
                             <p className="text-sm text-muted-foreground">

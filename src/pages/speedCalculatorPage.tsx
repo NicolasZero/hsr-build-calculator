@@ -71,7 +71,7 @@ function CharacterChoiceButton({
             className="h-auto w-full justify-start gap-3 whitespace-normal p-2 text-left"
             onClick={onClick}
         >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border bg-muted">
                 {imageUrl ? (
                     <img src={imageUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -104,7 +104,7 @@ function TeamMemberChoiceButton({
             className="h-auto min-w-0 justify-start gap-2 whitespace-normal p-2 text-left"
             onClick={onClick}
         >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border bg-muted">
                 {imageUrl ? (
                     <img src={imageUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -400,29 +400,29 @@ export default function SpeedCalculatorPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     {!validPeriod && (
-                        <p className="rounded-xl border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
+                        <p className="border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
                             Ingresa una cantidad de ciclos válida para este modo de juego.
                         </p>
                     )}
                     {calculationMode === "speed" && !validTarget && (
-                        <p className="rounded-xl border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
+                        <p className=" border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
                             La meta debe ser un número entero de acciones mayor que cero.
                         </p>
                     )}
                     {inputSource !== "manual" && calculationMode === "actions" && sourceSpeed === null && (
-                        <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+                        <p className="border border-dashed p-4 text-center text-sm text-muted-foreground">
                             {inputSource === "character"
                                 ? "Selecciona un personaje guardado para calcular sus acciones."
                                 : "Carga un equipo y selecciona uno de sus personajes."}
                         </p>
                     )}
                     {calculationMode === "actions" && inputSource === "manual" && sourceSpeed === null && (
-                        <p className="rounded-xl border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
+                        <p className="border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
                             Ingresa una velocidad válida.
                         </p>
                     )}
                     {calculationMode === "speed" && requiredSpeed !== null && (
-                        <div className="rounded-xl border bg-primary/5 p-4">
+                        <div className="border bg-primary/5 p-4">
                             <p className="text-sm text-muted-foreground">
                                 Velocidad mínima para {formatNumber(validTargetActions!)} acciones en {gameMode === "apoc" ? "la barra de 2000 AV" : `${periodCount} ciclo(s)`}
                             </p>
@@ -435,7 +435,7 @@ export default function SpeedCalculatorPage() {
                         </div>
                     )}
                     {calculationMode === "actions" && sourceSpeed !== null && validInputs && (
-                        <div className="rounded-xl border bg-primary/5 p-4">
+                        <div className="border bg-primary/5 p-4">
                             <p className="text-sm text-muted-foreground">Acciones totales en el periodo</p>
                             <p className="mt-1 text-3xl font-bold text-primary">
                                 {cycleResults.at(-1)?.totalActions ?? 0}
@@ -447,8 +447,8 @@ export default function SpeedCalculatorPage() {
                     )}
 
                     {cycleResults.length > 0 && (
-                        <div className="overflow-x-auto rounded-xl border">
-                            <table className="w-full min-w-[520px] text-left text-sm">
+                        <div className="overflow-x-auto  border">
+                            <table className="w-full min-w-130 text-left text-sm">
                                 <thead className="bg-muted/60">
                                     <tr>
                                         <th className="px-3 py-2 font-medium">{gameMode === "apoc" ? "Tramo" : "Ciclo"}</th>

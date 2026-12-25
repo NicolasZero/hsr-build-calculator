@@ -16,7 +16,7 @@ export default function CharacterCard({ character, isCurrent, handleSelectCharac
 
     return (
         <div
-            className={`group relative flex items-center justify-between p-3.5 rounded-xl border transition-all duration-200 hover:border-primary/50 dark:hover:border-cyan-500/50 hover:bg-muted/40 
+            className={`group relative flex items-center justify-between p-3.5 border transition-all duration-200 hover:border-primary/50 dark:hover:border-cyan-500/50 hover:bg-muted/40 
                 ${isCurrent
                     ? "border-primary/80 bg-primary/5 dark:bg-cyan-500/5 dark:border-cyan-500/60"
                     : "border-border"
@@ -24,7 +24,7 @@ export default function CharacterCard({ character, isCurrent, handleSelectCharac
         >
             <div className="flex items-center gap-3.5 min-w-0">
                 {/* Avatar o imagen */}
-                <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0 border">
+                <div className="w-12 h-12 overflow-hidden bg-muted flex items-center justify-center shrink-0 border">
                     {imageUrl ? (
                         <img
                             src={imageUrl}
@@ -45,7 +45,7 @@ export default function CharacterCard({ character, isCurrent, handleSelectCharac
                             {character.name}
                         </h4>
                         {isCurrent && (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary dark:bg-cyan-500/20 dark:text-cyan-500 font-medium shrink-0">
+                            <span className="text-xs px-2 py-0.5 bg-primary/20 text-primary dark:bg-cyan-500/20 dark:text-cyan-500 font-medium shrink-0">
                                 Activo
                             </span>
                         )}

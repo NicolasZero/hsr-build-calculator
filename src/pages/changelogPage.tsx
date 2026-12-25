@@ -53,7 +53,7 @@ export default function ChangelogPage() {
     return (
         <main className="container mx-auto min-h-[calc(100vh-140px)] max-w-4xl px-4 py-8">
             <header className="mb-8 flex items-center gap-3 border bg-muted/40 p-4">
-                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                <div className="bg-primary/10 p-2 text-primary">
                     <GiftIcon size={32} weight="duotone" />
                 </div>
                 <div>
@@ -68,7 +68,7 @@ export default function ChangelogPage() {
                 {releases.map((release, index) => (
                     <Card key={release.version} className="relative overflow-visible">
                         {index === 0 && (
-                            <span className="absolute -top-2 right-4 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
+                            <span className="absolute -top-2 right-4 bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
                                 MÁS RECIENTE
                             </span>
                         )}
@@ -89,7 +89,7 @@ export default function ChangelogPage() {
                                         key={change}
                                         className="flex items-start gap-3 text-sm leading-relaxed"
                                     >
-                                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                                        <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-primary" />
                                         <span>{change}</span>
                                     </li>
                                 ))}

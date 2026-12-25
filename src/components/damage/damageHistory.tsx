@@ -47,7 +47,7 @@ export function DamageHistory({ entries, onRemove, onClear }: DamageHistoryProps
             ) : (
                 <>
                     {entries.length >= 2 && (
-                        <div className="mb-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                        <div className="mb-4 border border-primary/30 bg-primary/5 p-4">
                             <p className="text-sm text-muted-foreground">Suma de los registros</p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums text-primary">
                                 {displayNumber(totalDamage)}
@@ -58,7 +58,7 @@ export function DamageHistory({ entries, onRemove, onClear }: DamageHistoryProps
                         {[...entries].reverse().map((entry) => (
                             <li
                                 key={entry.id}
-                                className="flex items-center justify-between gap-3 rounded-xl border bg-background/60 p-3"
+                                className="flex items-center justify-between gap-3 border bg-background/60 p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="truncate font-medium">

@@ -199,7 +199,7 @@ export default function SettingsPage() {
     return (
         <main className="container mx-auto px-4 py-8 max-w-4xl space-y-8 min-h-[calc(100vh-140px)]">
             <header className="flex items-center gap-3 p-4 bg-muted/40 border">
-                <div className="p-2 bg-primary/10 text-primary rounded-lg">
+                <div className="p-2 bg-primary/10 text-primary">
                     <GearIcon size={32} weight="duotone" />
                 </div>
                 <div>
@@ -302,7 +302,7 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     {/* EXPORTAR COMPLETA */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-lg bg-muted/50 border">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
                         <div className="space-y-1">
                             <h4 className="text-sm font-semibold flex items-center gap-1.5">
                                 <DownloadSimpleIcon size={18} />
@@ -319,7 +319,7 @@ export default function SettingsPage() {
                     </div>
 
                     {/* EXPORTAR PERSONAJE INDIVIDUAL */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-lg bg-muted/50 border">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
                         <div className="space-y-1">
                             <h4 className="text-sm font-semibold flex items-center gap-1.5">
                                 <UserIcon size={18} />
@@ -358,7 +358,7 @@ export default function SettingsPage() {
                     </div>
 
                     {/* IMPORTAR ARCHIVO */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-lg bg-muted/50 border">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
                         <div className="space-y-1">
                             <h4 className="text-sm font-semibold flex items-center gap-1.5">
                                 <UploadSimpleIcon size={18} />
@@ -388,7 +388,7 @@ export default function SettingsPage() {
                     </div>
 
                     {/* LIMPIAR BASE DE DATOS */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-lg bg-destructive/10 border border-destructive/20">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-destructive/10 border border-destructive/20">
                         <div className="space-y-1">
                             <h4 className="text-sm font-semibold text-destructive flex items-center gap-1.5">
                                 <WarningCircleIcon size={18} />
@@ -457,7 +457,7 @@ export default function SettingsPage() {
                     <div className="space-y-3 py-2">
                         <label className="text-sm font-medium">Modo de importación:</label>
                         <div className="space-y-2">
-                            <label className="flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer hover:bg-muted/50 transition-colors">
+                            <label className="flex items-start gap-2 p-2.5 border cursor-pointer hover:bg-muted/50 transition-colors">
                                 <input
                                     type="radio"
                                     name="importMode"
@@ -473,7 +473,7 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                             </label>
-                            <label className="flex items-start gap-2 p-2.5 rounded-lg border border-destructive/30 cursor-pointer hover:bg-destructive/10 transition-colors">
+                            <label className="flex items-start gap-2 p-2.5 border border-destructive/30 cursor-pointer hover:bg-destructive/10 transition-colors">
                                 <input
                                     type="radio"
                                     name="importMode"

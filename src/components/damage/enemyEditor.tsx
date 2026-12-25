@@ -68,7 +68,7 @@ export function EnemyEditor({
                                             return (
                                                 <label
                                                     key={element}
-                                                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${selected
+                                                    className={`flex cursor-pointer items-center gap-2 border px-3 py-2 text-sm transition-colors ${selected
                                                         ? "border-primary bg-primary/10"
                                                         : "bg-background/50"
                                                         }`}
@@ -89,7 +89,7 @@ export function EnemyEditor({
                                     <img
                                         src={imageUrl}
                                         alt={`Imagen de ${enemy.name || "enemigo"}`}
-                                        className="h-40 w-full rounded-lg object-cover"
+                                        className="h-40 w-full object-cover"
                                     />
                                 ) : (
                                     <>
@@ -153,7 +153,7 @@ export function EnemyEditor({
                                         onChange={(event) => onUpdate("mitigation", numberValue(event.target.value))}
                                     />
                                 </DamageField>
-                                <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border px-3 py-2 text-sm">
+                                <label className="flex cursor-pointer items-center gap-2 self-end border px-3 py-2 text-sm">
                                     <Checkbox
                                         checked={enemy.toughnessBroken ?? false}
                                         onCheckedChange={(checked) => onUpdate("toughnessBroken", checked === true)}

@@ -22,7 +22,7 @@ function CharacterAvatar({ character }: { character: SavedCharacterBuild }) {
     const imageUrl = useBlobUrl(character.character?.image)
 
     return (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border bg-muted">
             {imageUrl ? (
                 <img src={imageUrl} alt="" className="h-full w-full object-cover" />
             ) : (
@@ -116,7 +116,7 @@ export default function TeamCharacterModal({
 
                 <div className="flex-1 space-y-2 overflow-y-auto py-1">
                     {characters.length === 0 ? (
-                        <div className="rounded-xl border border-dashed px-4 py-10 text-center">
+                        <div className="border border-dashed px-4 py-10 text-center">
                             <p className="font-medium">No hay personajes disponibles</p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Guarda más personajes o quita uno del equipo para cambiarlo.

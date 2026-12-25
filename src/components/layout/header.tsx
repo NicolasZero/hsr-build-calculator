@@ -63,7 +63,7 @@ export default function Header() {
                     {isOpen ? <XIcon size={24} /> : <ListIcon size={24} />}
                 </button>
 
-                <img src={logo} alt="logo" className="h-10 w-10 rounded-full mx-1" />
+                <img src={logo} alt="logo" className="h-10 w-10 mx-1" />
 
 
                 {/* Desktop Menu */}
