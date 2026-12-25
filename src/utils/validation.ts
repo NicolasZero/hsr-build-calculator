@@ -13,6 +13,7 @@ export const validation = (character: Character, t: any): ValidationResult => {
     if (!character.atk) errors.push(t('baseStats.atkBase'))
     if (!character.def) errors.push(t('baseStats.defBase'))
     if (!character.spd) errors.push(t('baseStats.spdBase'))
+    if (!character.element) errors.push(t('baseStats.element'))
     if (!character.maxEnergy) errors.push(t('baseStats.maxEnergy'))
     if (!character.lvl) errors.push(t('baseStats.lvl'))
 

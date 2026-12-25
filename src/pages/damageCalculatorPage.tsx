@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { DamageHistory, type DamageHistoryEntry } from "@/components/damage/damageHistory"
 import { DamageField as Field } from "@/components/damage/damageField"
-import { DamageResult, displayNumber } from "@/components/damage/damageResult"
+import { DamageResult } from "@/components/damage/damageResult"
+import {displayNumber} from "@/utils/displayNumber"
 import { EnemyCard } from "@/components/damage/enemyCard"
 import { EnemyEditor } from "@/components/damage/enemyEditor"
 import { TeamMemberBadge } from "@/components/damage/teamMemberBadge"
@@ -695,9 +696,7 @@ export default function DamageCalculatorPage() {
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <ShieldIcon size={22} className="text-primary" />
-                            <h2 className="text-lg font-semibold">
-                                Enemigos ({enemies.length}/{MAX_ENEMIES})
-                            </h2>
+                            <h2 className="text-lg font-semibold">Enemigos</h2>
                         </div>
                         <Button
                             type="button"
@@ -819,15 +818,19 @@ export default function DamageCalculatorPage() {
                         <summary className="cursor-pointer font-medium">Ver desglose del cálculo</summary>
                         <ul className="mt-3 grid gap-2 text-muted-foreground sm:grid-cols-2">
                             {damageType === "general" && (
-                                <li>Stat usada: {displayNumber(getStatValue(attackStat, chosenMember.build.character, memberStats))}</li>
+                                <>
+                                    <li>Stat usada: {displayNumber(getStatValue(attackStat, chosenMember.build.character, memberStats))}</li>
+                                    <li>Aumento de Daño Mult: x{result.total.damageBoostMultiplier?.toFixed(1)}</li>
+                                </>
                             )}
-                            <li>Daño base: {displayNumber(result.total.baseDamage)}</li>
-                            <li>Original DMG Mult: x{result.total.originalDmgMultiplier.toFixed(3)}</li>
-                            <li>Multiplicador DEF: {(result.total.defenseMultiplier * 100).toFixed(1)}%</li>
-                            <li>RES efectiva: {result.total.effectiveResistance.toFixed(1)}% (x{result.total.resistanceMultiplier.toFixed(3)})</li>
-                            <li>Multiplicador de vulnerabilidad: x{result.total.vulnerabilityMultiplier.toFixed(3)}</li>
-                            <li>Mitigación restante: {(result.total.mitigationMultiplier * 100).toFixed(1)}%</li>
-                            <li>Broken Mult: x{result.total.brokenMultiplier.toFixed(1)}</li>
+
+                            {/* <li>Daño base: {displayNumber(result.total.baseDamage)}</li> */}
+                            <li>Original DMG Mult: x{result.total.originalDmgMultiplier.toFixed(1)}</li>
+                            <li>Defensa Mult: {(result.total.defenseMultiplier * 100).toFixed(1)}%</li>
+                            <li>RES Elemental Mult: {result.total.effectiveResistance.toFixed(0)}% (x{result.total.resistanceMultiplier.toFixed(1)})</li>
+                            <li>vulnerabilidad Mult: x{result.total.vulnerabilityMultiplier.toFixed(1)}</li>
+                            <li>Mitigación Mult: x{(result.total.mitigationMultiplier).toFixed(1)}</li>
+                            <li>Fimeza rota Mult: x{result.total.brokenMultiplier.toFixed(1)}</li>
                             {damageType === "elation" && (
                                 <>
                                     <li>Exultación Mult: x{result.total.elationMultiplier?.toFixed(3)}</li>
@@ -845,9 +848,9 @@ export default function DamageCalculatorPage() {
                             )}
                         </ul>
                     </details>
-                    <p className="mt-4 text-xs text-muted-foreground">
+                    {/* <p className="mt-4 text-xs text-muted-foreground">
                         Fórmula de daño basada en las mecánicas de HSR: incluye DEF, RES, vulnerabilidad, mitigación, multiplicador de firmeza rota y crítico.
-                    </p>
+                    </p> */}
                 </section>
             )}
             <DamageHistory

@@ -27,8 +27,8 @@ export default function TeamCharacterCard({
 
             <section className="flex-1 h-full flex flex-col justify-between">
                 {isEditing && (
-                    <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                        <span className="w-2 h-2 bg-primary animate-pulse" />
+                    <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit rounded-full">
+                        <span className="w-2 h-2 bg-primary animate-pulse rounded-full" />
                         En edición
                     </span>
                 )}
@@ -57,12 +57,11 @@ export default function TeamCharacterCard({
                     {selectedBuild && (
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="destructive"
                             size="icon"
                             onClick={() => removeCharacter(id)}
                             aria-label={`Quitar personaje ${id}`}
                             title="Quitar personaje"
-                            className="text-muted-foreground hover:text-destructive"
                         >
                             <TrashIcon />
                         </Button>

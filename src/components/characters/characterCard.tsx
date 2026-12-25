@@ -3,7 +3,8 @@ import type { SavedCharacterBuild } from "@/lib/indexedDB"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import CharacterImage from "@/components/characters/characterImage"
-import { useTranslation } from "react-i18next"
+// import { useTranslation } from "react-i18next"
+import {ElementsIcon} from "@/utils/elementsIcon"
 
 interface CharacterCardProps {
     character: SavedCharacterBuild
@@ -25,24 +26,24 @@ export default function CharacterCard({
     onDelete,
 }: CharacterCardProps) {
     const isList = viewMode === "list"
-    const { t } = useTranslation('stats');
+    // const { t } = useTranslation('stats');
     
 
     if (isList) {
         return (
             <article className="flex justify-between items-center p-1 border">
                 <div>
-                    <span className="truncate me-2">{character.name}</span>
+                    <span className="truncate mx-2">{character.name}</span>
                     {isCurrent && (
-                        <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                            <span className="w-2 h-2 bg-primary animate-pulse" />
+                        <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit rounded-full">
+                            <span className="w-2 h-2 bg-primary animate-pulse rounded-full" />
                             En edición
                         </span>
                     )}
                 </div>
 
-
-                <p className="text-xs hidden md:block">Nv: {character.character?.lvl} - {t(`elements.${character.character?.element}`)}</p>
+                <p className="text-xs hidden md:block">Nv: {character.character?.lvl}</p>
+                <ElementsIcon element={character.character.element}/>
 
                 <div className="space-x-3">
                     <Button
@@ -82,10 +83,14 @@ export default function CharacterCard({
             {(viewMode == "large" || viewMode == "medium") && (
                 <CardHeader>
                     <CardTitle className="flex items-center justify-between gap-2">
-                        <span className="truncate">{character.name}</span>
+                        <div className="flex gap-1">
+                            <ElementsIcon element={character.character.element}/>
+                            <span className="truncate">{character.name}</span>
+                        </div>
+                        
                         {isCurrent && (
-                            <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit">
-                                <span className="w-2 h-2 bg-primary animate-pulse" />
+                            <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit rounded-full">
+                                <span className="w-2 h-2 bg-primary animate-pulse rounded-full" />
                                 En edición
                             </span>
                         )}

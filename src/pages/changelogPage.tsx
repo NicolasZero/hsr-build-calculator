@@ -1,7 +1,14 @@
-import { CheckCircleIcon, GiftIcon } from "@phosphor-icons/react"
+import { CheckCircleIcon, ShootingStarIcon } from "@phosphor-icons/react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const releases = [
+    {
+        version: "0.6.0",
+        changes: [
+            "Se agrego la lista de cambios y novedades",
+            "Se modifico el apartado de calculo de daño para hacerlo mas completo"
+        ],
+    },
     {
         version: "0.5.0",
         changes: [
@@ -49,20 +56,52 @@ const releases = [
     },
 ] as const
 
+const futurePlans = [
+    "Implementar el daño de ruptura para el calculo de daño",
+    "Agregar modulo de creación de conos de luz",
+    "Completar la traducción al inglés",
+    "Agregar un sistema para comparar personajes o equipos",
+    "Simulación de combates",
+    "Agregar sistema de favoritos y filtros para buscar personajes y teams",
+    "Modo offline y descargable (android y pc)",
+    "Mejorar la interfaz para pc, teléfonos y tablets"
+] as const
+
 export default function ChangelogPage() {
     return (
         <main className="container mx-auto min-h-[calc(100vh-140px)] max-w-4xl px-4 py-8">
             <header className="mb-8 flex items-center gap-3 border bg-muted/40 p-4">
                 <div className="bg-primary/10 p-2 text-primary">
-                    <GiftIcon size={32} weight="duotone" />
+                    <ShootingStarIcon size={32} weight="duotone" />
                 </div>
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Registro de cambios</h1>
+                    <h1 className="text-2xl font-bold tracking-tight">Cambios y actualizaciones</h1>
                     <p className="text-sm text-muted-foreground">
                         Evolución y novedades de la aplicación
                     </p>
                 </div>
             </header>
+
+            <section className="mb-8" aria-label="Planes para futuras actualizaciones">
+                <Card>
+                    <CardHeader className="border-b">
+                        <CardTitle className="text-lg">Planes para futuras actualizaciones</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="space-y-3">
+                            {futurePlans.map((plan, i) => (
+                                <li
+                                    key={i}
+                                    className="flex items-start gap-3 text-sm leading-relaxed"
+                                >
+                                    <span className="text-primary">-</span>
+                                    {plan}
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
+            </section>
 
             <section className="space-y-5" aria-label="Historial de versiones">
                 {releases.map((release, index) => (
@@ -82,7 +121,7 @@ export default function ChangelogPage() {
                                 Versión {release.version}
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="pt-4">
+                        <CardContent>
                             <ul className="space-y-3">
                                 {release.changes.map((change) => (
                                     <li

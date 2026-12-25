@@ -45,6 +45,7 @@ export interface DamageCalculationResult {
     mitigationMultiplier: number
     brokenMultiplier: number
     originalDmgMultiplier: number
+    damageBoostMultiplier?: number
     nonCritical: number
     critical: number
     expected: number
@@ -131,6 +132,7 @@ function calculateGeneralDamage(input: DamageCalculationInput): DamageCalculatio
     return {
         baseDamage,
         originalDmgMultiplier,
+        damageBoostMultiplier: dmgBoostMultiplier,
         ...shared,
         nonCritical,
         critical,

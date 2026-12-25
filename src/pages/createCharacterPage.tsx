@@ -67,8 +67,8 @@ export default function TeamBuilderPage() {
             <header className='flex flex-col sm:flex-row justify-between gap-4 p-4 bg-muted/40 border'>
                 <div>
                     {isDirty && (
-                        <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-0.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200">
-                            <span className="w-2 h-2 bg-amber-500 animate-pulse" />
+                        <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-0.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
+                            <span className="w-2 h-2 bg-amber-500 animate-pulse rounded-full" />
                             {t('builder.unsavedChanges')}
                         </span>
                     )}

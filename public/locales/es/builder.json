@@ -40,7 +40,7 @@
     "baseStats": {
         "dataBasic": "Datos básicos",
         "stats": "Estadísticas",
-        "description": "Configura los atributos base del personaje. Con o sin cono de luz equipado",
+        "description": "Configura los atributos base del personaje, con o sin cono de luz equipado",
         "nameCharacter": "Nombre del Personaje",
         "hpBase": "HP Base",
         "atkBase": "ATQ Base",

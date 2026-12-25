@@ -215,8 +215,8 @@ export default function SavedCharactersPage() {
                     <DialogHeader>
                         <DialogTitle>¿Eliminar personaje?</DialogTitle>
                         <DialogDescription>
-                            Se eliminará permanentemente a{" "}
-                            <span className="font-semibold text-foreground">{characterToDelete?.name}</span>.
+                            Se eliminará permanentemente a
+                            <span className="font-semibold text-foreground"> {characterToDelete?.name}</span>.
                             Esta acción no se puede deshacer.
                         </DialogDescription>
                     </DialogHeader>

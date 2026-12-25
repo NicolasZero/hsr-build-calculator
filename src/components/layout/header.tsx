@@ -1,7 +1,7 @@
 import { ModeToggle } from "@/components/layout/mode-toggle";
 import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router";
-import { ListIcon, XIcon, GearIcon, GiftIcon } from "@phosphor-icons/react";
+import { ListIcon, XIcon, GearIcon, ShootingStarIcon } from "@phosphor-icons/react";
 import LanguageSelector from "@/components/layout/lenguageSelector";
 import { useTranslation } from 'react-i18next';
 import logo from '@/assets/ibuki_doro.png'
@@ -72,7 +72,7 @@ export default function Header() {
                         <li key={link.path} className="rounded-md overflow-hidden">
                             <NavLink
                                 className={({ isActive }) =>
-                                    `px-4 py-2 block transition-colors duration-200 hover:bg-black/20 ${isActive ? "text-primary font-bold" : ""}`
+                                    `px-4 py-2 block transition-colors duration-200 hover:bg-primary/10 dark:hover:bg-black/20 ${isActive ? "text-primary font-bold" : ""}`
                                 }
                                 to={link.path}
                             >
@@ -83,9 +83,9 @@ export default function Header() {
                 </ul>
 
                 <div className="flex gap-1">
-                    <NavLink to="/changelog" className="">
-                        <Button className="bg-amber-500/20 text-amber-700 dark:text-amber-400" size="icon" type="button">
-                            <GiftIcon size={24} />
+                    <NavLink to="/changelog">
+                        <Button className="bg-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-background" size="icon" type="button">
+                            <ShootingStarIcon size={24} />
                         </Button>
                     </NavLink>
                     <NavLink to="/settings" className={({ isActive }) => isActive ? "text-primary" : ""}>
