@@ -1,7 +1,7 @@
 import { ModeToggle } from "@/components/layout/mode-toggle";
 import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router";
-import { ListIcon, XIcon, GearIcon } from "@phosphor-icons/react";
+import { ListIcon, XIcon, GearIcon, GiftIcon } from "@phosphor-icons/react";
 import LanguageSelector from "@/components/layout/lenguageSelector";
 import { useTranslation } from 'react-i18next';
 import logo from '@/assets/ibuki_doro.png'
@@ -83,6 +83,11 @@ export default function Header() {
                 </ul>
 
                 <div className="flex gap-1">
+                    <NavLink to="/changelog" className="">
+                        <Button className="bg-amber-500/20 text-amber-700 dark:text-amber-400" size="icon" type="button">
+                            <GiftIcon size={24} />
+                        </Button>
+                    </NavLink>
                     <NavLink to="/settings" className={({ isActive }) => isActive ? "text-primary" : ""}>
                         <Button variant="outline" size="icon" type="button">
                             <GearIcon size={24} />
@@ -102,7 +107,7 @@ export default function Header() {
                             <li key={link.path} className="px-3">
                                 <NavLink
                                     className={({ isActive }) =>
-                                        `px-6 py-4 block transition-colors duration-200 hover:bg-black/20 rounded-xl ${isActive ? "text-primary font-bold" : ""}`
+                                        `px-6 py-4 block transition-colors duration-200 hover:bg-black/20  ${isActive ? "text-primary font-bold" : ""}`
                                     }
                                     to={link.path}
                                     onClick={() => setIsOpen(false)}

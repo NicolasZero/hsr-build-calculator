@@ -13,6 +13,7 @@ const SavedCharactersPage = lazy(() => import('@/pages/savedCharactersPage'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))
 const SpeedCalculatorPage = lazy(() => import('@/pages/speedCalculatorPage'))
 const SettingsPage = lazy(() => import('@/pages/settingsPage'))
+const ChangelogPage = lazy(() => import('@/pages/changelogPage'))
 
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
           <Route path='speed-calc' element={<SpeedCalculatorPage />} />
           <Route path='teams' element={<TeamPage />} />
           <Route path='settings' element={<SettingsPage />} />
+          <Route path='changelog' element={<ChangelogPage />} />
           <Route path='*' element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
