@@ -1,11 +1,12 @@
 import type { Character } from "@/schema/character";
+import type { TFunction } from "i18next"
 
 export interface ValidationResult {
     isValid: boolean
     errors: string
 }
 
-export const validation = (character: Character, t: any): ValidationResult => {
+export const validation = (character: Character, t: TFunction): ValidationResult => {
     const errors: string[] = []
 
     if (!character.name) errors.push(t('placeholders.name'))

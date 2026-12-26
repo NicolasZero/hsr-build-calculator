@@ -15,7 +15,7 @@ import { toast } from "sonner"
 interface LoadTeamModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    onTeamSelect?: (team: StoredTeam) => void
+    onTeamSelect?: (team: StoredTeam, firstLoadedCharacterId: number) => void
     allowDelete?: boolean
 }
 
@@ -29,8 +29,8 @@ export function LoadTeamModal({
     const [teamToDelete, setTeamToDelete] = useState<StoredTeam | null>(null)
 
     const handleSelect = (team: StoredTeam) => {
-        const { loaded, omitted } = loadTeam(team)
-        if (loaded === 0) {
+        const { loaded, omitted, firstLoadedCharacterId } = loadTeam(team)
+        if (loaded === 0 || firstLoadedCharacterId === undefined) {
             toast.error("El equipo no tiene personajes disponibles.")
             return
         }
@@ -42,7 +42,7 @@ export function LoadTeamModal({
         )
 
         onOpenChange(false)
-        onTeamSelect?.(team)
+        onTeamSelect?.(team, firstLoadedCharacterId)
     }
 
     const handleDelete = async () => {

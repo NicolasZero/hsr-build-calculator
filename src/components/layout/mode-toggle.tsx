@@ -1,6 +1,6 @@
 import { MoonIcon, SunIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
-import { useTheme } from "@/components/layout/theme-provider"
+import { useTheme } from "@/components/layout/theme-context"
 
 
 export function ModeToggle() {

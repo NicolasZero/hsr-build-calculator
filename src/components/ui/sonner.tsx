@@ -1,4 +1,4 @@
-import { useTheme } from "@/components/layout/theme-provider"
+import { useTheme } from "@/components/layout/theme-context"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, SpinnerIcon } from "@phosphor-icons/react"
 

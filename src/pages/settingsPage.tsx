@@ -16,7 +16,7 @@ import {
     FloppyDiskIcon
 } from "@phosphor-icons/react"
 
-import { useTheme } from "@/components/layout/theme-provider"
+import { useTheme } from "@/components/layout/theme-context"
 import { useCharacter, useTeam } from "@/contexts/teamContext"
 import {
     obtenerPersonajes,
@@ -60,16 +60,34 @@ export default function SettingsPage() {
         try {
             const list = await obtenerPersonajes()
             setCharacters(list)
-            if (list.length > 0 && !selectedCharId) {
-                setSelectedCharId(String(list[0].id))
-            }
+            setSelectedCharId((current) =>
+                current || (list.length > 0 ? String(list[0].id) : "")
+            )
         } catch {
-            // Silently handle error or report
+            toast.error("No se pudieron cargar los personajes guardados")
         }
     }
 
     useEffect(() => {
-        loadLocalCharacters()
+        let cancelled = false
+
+        obtenerPersonajes()
+            .then((list) => {
+                if (cancelled) return
+                setCharacters(list)
+                setSelectedCharId((current) =>
+                    current || (list.length > 0 ? String(list[0].id) : "")
+                )
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    toast.error("No se pudieron cargar los personajes guardados")
+                }
+            })
+
+        return () => {
+            cancelled = true
+        }
     }, [])
 
     const handleLanguageChange = (value: string) => {
@@ -126,7 +144,7 @@ export default function SettingsPage() {
                 return
             }
             const charName = data.characters[0]?.name || `char_${id}`
-            const safeName = charName.replace(/[^a-zA-Z0-9_\-]/g, "_").toLowerCase()
+            const safeName = charName.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase()
             triggerDownload(data, `personaje_${safeName}.json`)
             toast.success(`Personaje "${charName}" exportado correctamente`)
         } catch {

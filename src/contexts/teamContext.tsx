@@ -35,6 +35,7 @@ export interface SaveTeamResult {
 export interface LoadTeamResult {
     loaded: number
     omitted: number
+    firstLoadedCharacterId?: number
 }
 
 /**

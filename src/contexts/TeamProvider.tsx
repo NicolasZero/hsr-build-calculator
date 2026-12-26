@@ -467,6 +467,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             return {
                 loaded: validIds.length,
                 omitted: team.characters.length - validIds.length,
+                firstLoadedCharacterId: validIds[0],
             }
         },
         [buildsById]
