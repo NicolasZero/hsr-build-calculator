@@ -679,7 +679,11 @@ export default function DamageCalculatorPage() {
                                         key={member.id}
                                         member={member}
                                         selected={chosenMember?.id === member.id}
-                                        onClick={() => setSelectedMemberId(String(member.id))}
+                                        onClick={() => {
+                                            setSelectedMemberId(String(member.id))
+                                            const element = member.build.character.element
+                                            if (element !== null) setAttackElement(element)
+                                        }}
                                     />
                                 ))}
                             </div>

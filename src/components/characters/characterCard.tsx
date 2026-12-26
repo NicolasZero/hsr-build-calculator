@@ -31,44 +31,50 @@ export default function CharacterCard({
 
     if (isList) {
         return (
-            <article className="flex justify-between items-center p-1 border">
-                <div>
-                    <span className="truncate mx-2">{character.name}</span>
-                    {isCurrent && (
-                        <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit rounded-full">
-                            <span className="w-2 h-2 bg-primary animate-pulse rounded-full" />
-                            En edición
-                        </span>
-                    )}
-                </div>
+            <tr className="border-b last:border-b-0">
+                <th scope="row" className="px-4 py-3 font-medium">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span>{character.name}</span>
+                        {isCurrent && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+                                En edición
+                            </span>
+                        )}
+                    </div>
+                </th>
+                <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                        <span className="text-xs text-muted-foreground">Nv: {character.character?.lvl}</span>
+                        <ElementsIcon element={character.character.element} />
+                    </div>
+                </td>
+                <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onEdit(character)}
+                            aria-label="Editar personaje"
+                            disabled={character.id === undefined}
+                        >
+                            <PencilSimpleIcon />
+                        </Button>
 
-                <p className="text-xs hidden md:block">Nv: {character.character?.lvl}</p>
-                <ElementsIcon element={character.character.element}/>
-
-                <div className="space-x-3">
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onEdit(character)}
-                        aria-label="Editar personaje"
-                        disabled={character.id === undefined}
-                    >
-                        <PencilSimpleIcon />
-                    </Button>
-
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => onDelete(character)}
-                        aria-label="Eliminar personaje"
-                        disabled={character.id === undefined}
-                    >
-                        <TrashIcon />
-                    </Button>
-                </div>
-            </article>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => onDelete(character)}
+                            aria-label="Eliminar personaje"
+                            disabled={character.id === undefined}
+                        >
+                            <TrashIcon />
+                        </Button>
+                    </div>
+                </td>
+            </tr>
         )
     }
 

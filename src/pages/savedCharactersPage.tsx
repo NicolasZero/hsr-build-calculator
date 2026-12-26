@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import uhEtoBleh from '@/assets/uh_eto_bleh.webp'
 
 const PAGE_SIZE = 24
+const VIEW_MODE_STORAGE_KEY = "saved-characters-view-mode"
 type CharacterViewMode = "large" | "medium" | "small" | "list"
 const viewModeOptions: CharacterViewMode[] = ["large", "medium", "small", "list"]
 
@@ -26,12 +27,19 @@ export default function SavedCharactersPage() {
     const { loadCharacter, deleteCharacter, characterId, isLoading, error } = useCharacter()
     const navigate = useNavigate()
     const [searchTerm, setSearchTerm] = useState("")
-    const [viewMode, setViewMode] = useState<CharacterViewMode>("large")
+    const [viewMode, setViewMode] = useState<CharacterViewMode>(() => {
+        const savedViewMode = localStorage.getItem(VIEW_MODE_STORAGE_KEY)
+        return viewModeOptions.find((mode) => mode === savedViewMode) ?? "large"
+    })
     const [pagination, setPagination] = useState({ searchTerm: "", visibleCount: PAGE_SIZE })
     // const [characterToView, setCharacterToView] = useState<SavedCharacterBuild | null>(null)
     const [characterToDelete, setCharacterToDelete] = useState<SavedCharacterBuild | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const loadMoreRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        localStorage.setItem(VIEW_MODE_STORAGE_KEY, viewMode)
+    }, [viewMode])
 
     const filteredCharacters = useMemo(() => {
         const normalizedSearch = searchTerm.trim().toLocaleLowerCase()
@@ -172,30 +180,55 @@ export default function SavedCharactersPage() {
                         </div>
                     ) : (
                         <>
-                            <section
-                                aria-label="Personajes guardados"
-                                className={
-                                    viewMode === "list"
-                                        ? "flex flex-col gap-3"
-                                        : viewMode === "large"
+                            {viewMode === "list" ? (
+                                <div className="overflow-x-auto border">
+                                    <table aria-label="Personajes guardados" className="w-full text-left text-sm">
+                                        <thead className="bg-muted/40">
+                                            <tr className="border-b">
+                                                <th scope="col" className="px-4 py-3 font-medium">Nombre</th>
+                                                <th scope="col" className="px-4 py-3 font-medium">Detalles</th>
+                                                <th scope="col" className="px-4 py-3 text-right font-medium">Opciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {visibleCharacters.map((character) => (
+                                                <CharacterCard
+                                                    key={character.id ?? character.name}
+                                                    character={character}
+                                                    isCurrent={character.id === characterId}
+                                                    viewMode={viewMode}
+                                                    formatRegistrationDate={formatDateTime}
+                                                    onEdit={(selected) => void handleEdit(selected)}
+                                                    onDelete={setCharacterToDelete}
+                                                />
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <section
+                                    aria-label="Personajes guardados"
+                                    className={
+                                        viewMode === "large"
                                             ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
                                             : viewMode === "medium"
                                                 ? "grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4"
                                                 : "grid grid-cols-3 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-                                }
-                            >
-                                {visibleCharacters.map((character) => (
-                                    <CharacterCard
-                                        key={character.id ?? character.name}
-                                        character={character}
-                                        isCurrent={character.id === characterId}
-                                        viewMode={viewMode}
-                                        formatRegistrationDate={formatDateTime}
-                                        onEdit={(selected) => void handleEdit(selected)}
-                                        onDelete={setCharacterToDelete}
-                                    />
-                                ))}
-                            </section>
+                                    }
+                                >
+                                    {visibleCharacters.map((character) => (
+                                        <CharacterCard
+                                            key={character.id ?? character.name}
+                                            character={character}
+                                            isCurrent={character.id === characterId}
+                                            viewMode={viewMode}
+                                            formatRegistrationDate={formatDateTime}
+                                            onEdit={(selected) => void handleEdit(selected)}
+                                            onDelete={setCharacterToDelete}
+                                        />
+                                    ))}
+                                </section>
+                            )}
                             <div ref={loadMoreRef} className="py-2 text-center text-sm text-muted-foreground" aria-live="polite">
                                 {hasMoreCharacters
                                     ? `Mostrando ${visibleCharacters.length} de ${filteredCharacters.length} personajes`
