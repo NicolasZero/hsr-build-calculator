@@ -171,6 +171,9 @@ export default function TeamStatsChart({ teamMembers, contributions }: TeamStats
                     />
                     <ChartTooltip cursor={false} content={<ChartTooltipContent
                         labelFormatter={(value) => t(`buffs.types.${value}`) as BuffType}
+                        valueFormatter={(value) =>
+                            value.toLocaleString(undefined, { maximumFractionDigits: 1 })
+                        }
                     />} />
                     <ChartLegend content={<ChartLegendContent />} />
                     {visibleMembers.map((member) => {

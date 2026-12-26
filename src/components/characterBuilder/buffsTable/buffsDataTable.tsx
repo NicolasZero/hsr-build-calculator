@@ -6,12 +6,14 @@ interface BuffsDataTableProps {
     data: BuffData[];
     onDelete: (buffId: string) => void;
     onEdit: (buff: BuffData) => void;
+    onToggleStatus: (buffId: string) => void;
 }
 
 export default function BuffsDataTable({
     data,
     onDelete,
     onEdit,
+    onToggleStatus,
 }: BuffsDataTableProps) {
     return (
         <DataTable
@@ -19,6 +21,7 @@ export default function BuffsDataTable({
             data={data}
             onDelete={onDelete}
             onEdit={onEdit}
+            onToggleStatus={onToggleStatus}
         />
     );
 }

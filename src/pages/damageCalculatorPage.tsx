@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type SubmitEvent } from "react"
+import { useMemo, useState, type ChangeEvent, type SubmitEvent } from "react"
 import { Link } from "react-router"
 import { CalculatorIcon, CrosshairIcon, FolderOpenIcon, PlusIcon, ShieldIcon, SwordIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ import { attackTarget } from "@/const/battleData"
 import { enemyDefault } from "@/const/enemyTemplate"
 import type { EnemyData } from "@/schema/enemyData"
 import type { AttackTarget, Element } from "@/schema/statsData"
+import type { StoredTeam } from "@/lib/indexedDB"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
 import {
     calculateDamage,
@@ -77,14 +78,24 @@ const numberValue = (value: string): number => {
     return Number.isFinite(parsed) ? parsed : 0
 }
 
+const getEnemyElementalResistance = (
+    enemy: EnemyData,
+    attackElement: Element
+): number => {
+    const weaknesses = enemy.weaknesses ?? [enemy.weakness]
+    if (weaknesses.includes(attackElement)) return 0
+    return enemy.elementalResistance[attackElement] ?? 20
+}
+
 export default function DamageCalculatorPage() {
     const { t } = useTranslation('stats');
-    const { activeTeam, teamMembers, teamStats, teams, isLoading } = useTeam()
+    const { activeTeam, buildsById, teamMembers, teamStats, teams, isLoading } = useTeam()
     const [isLoadTeamOpen, setIsLoadTeamOpen] = useState(false)
     const [selectedMemberId, setSelectedMemberId] = useState("")
     const [attackElement, setAttackElement] = useState<Element>("physical")
     const [attackStat, setAttackStat] = useState<AttackStat>("atk")
     const [skillMultiplier, setSkillMultiplier] = useState("100")
+    const [adjacentSkillMultiplier, setAdjacentSkillMultiplier] = useState("50")
     const [attackTargetType, setAttackTargetType] = useState<AttackTarget>("single")
     const [hitMultiplier, setHitMultiplier] = useState("100")
     const [hitCount, setHitCount] = useState("1")
@@ -97,6 +108,7 @@ export default function DamageCalculatorPage() {
     const [editingEnemyIndex, setEditingEnemyIndex] = useState<number | null>(null)
     const [hasAttacked, setHasAttacked] = useState(false)
     const [damageHistory, setDamageHistory] = useState<DamageHistoryEntry[]>([])
+    const [damageHistoryMode, setDamageHistoryMode] = useState<"nonCritical" | "critical">("nonCritical")
 
     // Elation-specific inputs
     const [punchline, setPunchline] = useState("0")
@@ -108,27 +120,17 @@ export default function DamageCalculatorPage() {
     const [toughnessEfficiency, setToughnessEfficiency] = useState("0")
 
     const chosenMember =
-        teamMembers.find((member) => String(member.id) === selectedMemberId) ?? null
+        teamMembers.find((member) => String(member.id) === selectedMemberId) ??
+        teamMembers[0] ??
+        null
     const memberStats = chosenMember ? teamStats[chosenMember.id]?.total : null
     const enemy = enemies[activeEnemyIndex] ?? enemies[0]
     const editingEnemy = editingEnemyIndex !== null ? enemies[editingEnemyIndex] ?? null : null
 
-    useEffect(() => {
-        if (teamMembers.length === 0) {
-            if (selectedMemberId !== "") setSelectedMemberId("")
-            return
-        }
-
-        const selectionExists = teamMembers.some(
-            (member) => String(member.id) === selectedMemberId
-        )
-        if (!selectionExists) setSelectedMemberId(String(teamMembers[0].id))
-    }, [selectedMemberId, teamMembers])
-
     const result = useMemo<DamageAttackResult | null>(() => {
         if (!hasAttacked || !chosenMember || !memberStats) return null
         const character = chosenMember.build.character
-        const effectiveResistance = enemy.elementalResistance[attackElement] ?? 0
+        const effectiveResistance = getEnemyElementalResistance(enemy, attackElement)
 
         const sharedInput = {
             damageType,
@@ -235,7 +237,7 @@ export default function DamageCalculatorPage() {
                 critDamage: memberStats.dmgCrit,
                 attackerLevel: Number(character.lvl) || 80,
                 enemyLevel: item.lvl,
-                enemyResistance: item.elementalResistance[attackElement] ?? 0,
+                enemyResistance: getEnemyElementalResistance(item, attackElement),
                 resistancePenetration: memberStats.penRes,
                 defenseReduction: (item.defenseReduction ?? 0) + memberStats.redDef,
                 defenseIgnore: memberStats.redDef ?? 0,
@@ -252,7 +254,10 @@ export default function DamageCalculatorPage() {
                 breakEffect: memberStats.breakEffect,
                 breakDamage: memberStats.breakDamage,
                 superBreakDamage: memberStats.superBreakDamage,
-                skillMultiplier: numberValue(skillMultiplier),
+                skillMultiplier:
+                    attackTargetType === "blast"
+                        ? numberValue(skillMultiplier) * numberValue(adjacentSkillMultiplier) * 0.01
+                        : numberValue(skillMultiplier),
             })
 
             return {
@@ -266,7 +271,23 @@ export default function DamageCalculatorPage() {
         attackTargetType, damageType, attackStat, attackElement,
         punchline, certifiedBanger, hasCertifiedBanger,
         toughnessReduction, toughnessEfficiency, skillMultiplier,
+        adjacentSkillMultiplier,
     ])
+
+    const isMultiTargetAttack = attackTargetType === "blast" || attackTargetType === "aoe"
+    const hitEnemyResults = isMultiTargetAttack && result
+        ? [
+            { index: activeEnemyIndex, enemy, result: result.total, isPrimaryTarget: true },
+            ...affectedEnemyResults.map((affected) => ({ ...affected, isPrimaryTarget: false })),
+        ]
+        : []
+    const totalHitDamage = hitEnemyResults.reduce(
+        (total, hit) => ({
+            nonCritical: total.nonCritical + hit.result.nonCritical,
+            critical: total.critical + hit.result.critical,
+        }),
+        { nonCritical: 0, critical: 0 }
+    )
 
     const updateEnemy = <K extends keyof EnemyData>(key: K, value: EnemyData[K]) => {
         if (editingEnemyIndex === null) return
@@ -301,8 +322,10 @@ export default function DamageCalculatorPage() {
         })
     }
 
-    const handleTeamLoaded = () => {
-        setSelectedMemberId("")
+    const handleTeamLoaded = (_team: StoredTeam, firstLoadedCharacterId: number) => {
+        setSelectedMemberId(String(firstLoadedCharacterId))
+        const element = buildsById.get(firstLoadedCharacterId)?.character.element
+        if (element !== null && element !== undefined) setAttackElement(element)
         setHasAttacked(false)
     }
 
@@ -320,11 +343,29 @@ export default function DamageCalculatorPage() {
             return
         }
         setHitGroupError("")
+        if (damageType === "superBreak") setDamageHistoryMode("nonCritical")
         setHasAttacked(true)
     }
 
     const registerDamage = () => {
         if (!result || !chosenMember) return
+
+        const isAreaAttack = attackTargetType === "blast" || attackTargetType === "aoe"
+        const affectedDamage = isAreaAttack
+            ? affectedEnemyResults.reduce(
+                (total, affected) => total + (
+                    damageHistoryMode === "critical"
+                        ? affected.result.critical
+                        : affected.result.nonCritical
+                ),
+                0
+            )
+            : 0
+        const damage = (
+            damageHistoryMode === "critical"
+                ? result.total.critical
+                : result.total.nonCritical
+        ) + affectedDamage
 
         setDamageHistory((current) => [
             ...current,
@@ -333,9 +374,11 @@ export default function DamageCalculatorPage() {
                 characterName: chosenMember.name,
                 damageType: DAMAGE_TYPE_LABELS[damageType],
                 element: attackElement,
-                enemyName: enemy.name || "Enemigo",
-                damageLabel: "Sin crítico",
-                damage: result.total.nonCritical,
+                enemyName: isAreaAttack
+                    ? `${enemy.name || "Enemigo"} + ${affectedEnemyResults.length} objetivo${affectedEnemyResults.length === 1 ? "" : "s"}`
+                    : enemy.name || "Enemigo",
+                damageLabel: damageHistoryMode === "critical" ? "Crítico" : "Sin crítico",
+                damage,
                 registeredAt: Date.now(),
             },
         ])
@@ -540,6 +583,19 @@ export default function DamageCalculatorPage() {
                                 />
                             </Field>
                         )}
+                        {attackTargetType === "blast" && (
+                            <Field label="Multiplicador de los adyacentes (%)">
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="any"
+                                    value={adjacentSkillMultiplier}
+                                    onChange={(event) => setAdjacentSkillMultiplier(event.target.value)}
+                                    required
+                                />
+                            </Field>
+                        )}
                     </div>
 
                     {attackTargetType === "bounce" && (
@@ -688,7 +744,7 @@ export default function DamageCalculatorPage() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="border border-dashed px-3 py-2 text-sm text-muted-foreground">
+                            <p className="border border-dashed px-3 py-2 text-sm text-muted-foreground w-fit">
                                 Elige un integrante
                             </p>
                         )}
@@ -768,23 +824,35 @@ export default function DamageCalculatorPage() {
                             </p>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            {attackTargetType === "bounce" ? "Daño total del ataque" : "Daño estimado por impacto"}
+                            {attackTargetType === "bounce" || hitEnemyResults.length > 1
+                                ? "Daño total del ataque"
+                                : "Daño estimado por impacto"}
                         </p>
                     </div>
                     <div className={`grid gap-3 ${canCrit ? "sm:grid-cols-2" : "sm:grid-cols-1 max-w-sm"}`}>
-                        <DamageResult label="Sin crítico" value={result.total.nonCritical} />
+                        <DamageResult
+                            label={hitEnemyResults.length > 1 ? "Daño total sin crítico" : "Sin crítico"}
+                            value={hitEnemyResults.length > 1 ? totalHitDamage.nonCritical : result.total.nonCritical}
+                        />
                         {canCrit && (
-                            <DamageResult label="Crítico" value={result.total.critical} highlighted />
+                            <DamageResult
+                                label={hitEnemyResults.length > 1 ? "Daño total crítico" : "Crítico"}
+                                value={hitEnemyResults.length > 1 ? totalHitDamage.critical : result.total.critical}
+                                highlighted
+                            />
                         )}
                     </div>
-                    {affectedEnemyResults.length > 0 && (
+                    {hitEnemyResults.length > 0 && (
                         <div className="mt-4  border bg-background/60 p-4">
-                            <h3 className="text-sm font-medium">Enemigos afectados ({affectedEnemyResults.length})</h3>
+                            <h3 className="text-sm font-medium">Enemigos golpeados ({hitEnemyResults.length})</h3>
                             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                {affectedEnemyResults.map(({ index, enemy: affected, result: affectedResult }) => (
+                                {hitEnemyResults.map(({ index, enemy: affected, result: affectedResult, isPrimaryTarget }) => (
                                     <div key={index} className="border bg-background/80 p-3 text-sm">
                                         <p className="font-medium">
                                             {affected.name || "Enemigo"} <span className="text-xs text-muted-foreground">(Nv. {affected.lvl})</span>
+                                            {isPrimaryTarget && (
+                                                <span className="ml-1 text-xs text-primary">(Objetivo)</span>
+                                            )}
                                         </p>
                                         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                             <span>Sin crítico: <strong className="text-foreground tabular-nums">{displayNumber(affectedResult.nonCritical)}</strong></span>
@@ -797,10 +865,32 @@ export default function DamageCalculatorPage() {
                             </div>
                         </div>
                     )}
-                    <Button type="button" className="mt-4" onClick={registerDamage}>
-                        <PlusIcon size={18} />
-                        Registrar daño
-                    </Button>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        {canCrit && (
+                            <div className="flex gap-1 border p-1" aria-label="Tipo de daño a registrar">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={damageHistoryMode === "nonCritical" ? "default" : "ghost"}
+                                    onClick={() => setDamageHistoryMode("nonCritical")}
+                                >
+                                    Sin crítico
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={damageHistoryMode === "critical" ? "default" : "ghost"}
+                                    onClick={() => setDamageHistoryMode("critical")}
+                                >
+                                    Crítico
+                                </Button>
+                            </div>
+                        )}
+                        <Button type="button" onClick={registerDamage}>
+                            <PlusIcon size={18} />
+                            Registrar daño
+                        </Button>
+                    </div>
                     {attackTargetType === "bounce" && (
                         <div className="mt-4 border bg-background/60 p-4">
                             <h3 className="font-medium">Desglose de impactos</h3>

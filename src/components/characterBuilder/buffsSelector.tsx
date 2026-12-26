@@ -53,6 +53,14 @@ export default function BuffsSelector({ className }: { className?: string }) {
         setBuffs((currentBuffs) => currentBuffs.filter((buff) => buff.id !== buffId))
     }
 
+    const toggleBuffStatus = (buffId: string) => {
+        setBuffs((currentBuffs) =>
+            currentBuffs.map((buff) =>
+                buff.id === buffId ? { ...buff, status: !buff.status } : buff
+            )
+        )
+    }
+
     const handleBuff = (e: React.SubmitEvent<HTMLFormElement>, type: "add" | "edit" = "add") => {
         e.preventDefault()
         const formData = new FormData(e.currentTarget)
@@ -187,6 +195,7 @@ export default function BuffsSelector({ className }: { className?: string }) {
                     data={buffs}
                     onDelete={handleDeleteModal}
                     onEdit={handleEditModal}
+                    onToggleStatus={toggleBuffStatus}
                 />
             </Suspense>
         </section>

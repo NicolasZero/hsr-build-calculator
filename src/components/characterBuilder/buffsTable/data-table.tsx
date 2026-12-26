@@ -20,13 +20,15 @@ interface DataTableProps {
     data: BuffData[]
     onDelete?: (id: string) => void
     onEdit?: (buff: BuffData) => void
+    onToggleStatus: (id: string) => void
 }
 
 export default function DataTable({
     columns,
     data,
     onDelete,
-    onEdit
+    onEdit,
+    onToggleStatus
 }: DataTableProps) {
     const table = useReactTable({
         data,
@@ -34,7 +36,8 @@ export default function DataTable({
         getCoreRowModel: getCoreRowModel(),
         meta: {
             removeRow: (id: string) => onDelete?.(id),
-            editRow: (buff: BuffData) => onEdit?.(buff)
+            editRow: (buff: BuffData) => onEdit?.(buff),
+            toggleRowStatus: onToggleStatus,
         },
     })
 

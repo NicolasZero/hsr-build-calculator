@@ -9,6 +9,7 @@ declare module "@tanstack/react-table" {
     interface TableMeta<TData> {
         removeRow: (id: string) => void
         editRow: (buff: TData) => void
+        toggleRowStatus: (id: string) => void
     }
 }
 
@@ -51,6 +52,15 @@ export const columns: ColumnDef<BuffData>[] = [
 
             return (
                 <div className="flex gap-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        aria-label={`${buff.status ? "Desactivar" : "Activar"} buff ${buff.buff} (${buff.valor})`}
+                        onClick={() => table.options.meta?.toggleRowStatus(buff.id)}
+                    >
+                        {buff.status ? "Desactivar" : "Activar"}
+                    </Button>
                     <Button
                         variant="outline"
                         size="sm"
