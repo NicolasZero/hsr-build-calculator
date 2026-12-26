@@ -5,64 +5,66 @@ const releases = [
     {
         version: "0.6.0",
         changes: [
-            "Se agrego la lista de cambios y novedades",
-            "Se modifico el apartado de calculo de daño para hacerlo mas completo"
+            "Se agregó la lista de cambios y novedades",
+            "Se agregó el cálculo de Ultra Ruptura al apartado de daño",
+            "Se agregó la carga de personajes y equipos desde el calculador",
+            "Se agregó el apartado de configuraciones",
+            "Se agregó la exportación e importación de personajes y equipos",
+            "Se modificó el apartado de cálculo de daño para hacerlo más completo"
         ],
     },
     {
         version: "0.5.0",
         changes: [
-            "Se agrego un apartado de configuraciones",
-            "Se hicieron cambios en el diseño de la aplicacion (color y estilos)",
-            "Se agrego el modulo para calcular la velocidad",
+            "Se agregó un apartado de configuraciones",
+            "Se hicieron cambios en el diseño de la aplicación (color y estilos)",
+            "Se agregó el módulo para calcular la velocidad",
         ],
     },
     {
         version: "0.4.0",
         changes: [
-            "Se agrego un apartado para calcular el daño que hace un personaje",
-            "Se agregaron pequeños detalles esteticos en los otros 3 apartados",
-            "Se modifico el area de buffos del apartado de registro de personaje para agregar mas tipos de buffos (exultacion y ruptura)",
-            "Se agrego un filtro a las graficas de estadisticas",
+            "Se agregó un apartado para calcular el daño que hace un personaje",
+            "Se agregaron pequeños detalles estéticos en los otros apartados",
+            "Se modificó el área de buffs del apartado de registro de personaje para agregar más tipos de buffs (Exultación y ruptura)",
+            "Se agregó un filtro a las gráficas de estadísticas",
         ],
     },
     {
         version: "0.3.0",
         changes: [
-            "Se agrego un nuevo apartado para crear teams usando los personajes registrados",
-            "Se agrego una grafica que calcula los buffos que recibe un personaje de sus compañeros de team",
-            "Se modifico el apartado de registrar personaje para agregar buffos dinámicos (escalables)",
-            "Se agrego un apartado para ver todos los personajes registrados",
+            "Se agregó un nuevo apartado para crear equipos usando los personajes registrados",
+            "Se agregó una gráfica que calcula los buffs que recibe un personaje de sus compañeros de equipo",
+            "Se modificó el apartado de registrar personaje para agregar buffs dinámicos (escalables)",
+            "Se agregó un apartado para ver todos los personajes registrados",
         ],
     },
     {
         version: "0.2.0",
         changes: [
-            "Se cambio el formulario para que el registro de personajes sea individual",
+            "Se cambió el formulario para que el registro de personajes sea individual",
             "Almacenamiento local agregado. Ahora los personajes registrados no se pierden al refrescar la pagina o cerrar la aplicación",
-            "Se agrego un boton para cambiar el idioma",
+            "Se agregó un botón para cambiar el idioma",
         ],
     },
     {
         version: "0.1.0",
         changes: [
-            "Se creo un formulario para registrar teams y especificar los personajes",
-            "Se agrego el area para especificar los datos bases",
-            "Se agrego la posibilidad de especificar que buffos aporta o recibe un personaje",
-            "Se agrego una grafica que compara el aporte de los buffos segun las stats",
-            "Se agrego un area para especificar los artefactos equipados del personaje",
-            "Se agrego un boton para cambiar el tema de la aplicación (claro/oscuro)",
+            "Se creó un formulario para registrar equipos y especificar los personajes",
+            "Se agregó el área para especificar los datos base",
+            "Se agregó la posibilidad de especificar qué buffs aporta o recibe un personaje",
+            "Se agregó una gráfica que compara el aporte de los buffs según las estadísticas",
+            "Se agregó un área para especificar los artefactos equipados del personaje",
+            "Se agregó un botón para cambiar el tema de la aplicación (claro/oscuro)",
         ],
     },
 ] as const
 
 const futurePlans = [
-    "Implementar el daño de ruptura para el calculo de daño",
-    "Agregar modulo de creación de conos de luz",
-    "Completar la traducción al inglés",
+    "Agregar módulo de creación de conos de luz",
     "Agregar un sistema para comparar personajes o equipos",
     "Simulación de combates",
-    "Agregar sistema de favoritos y filtros para buscar personajes y teams",
+    "Agregar sistema de favoritos y filtros para buscar personajes y equipos",
     "Modo offline y descargable (android y pc)",
     "Mejorar la interfaz para pc, teléfonos y tablets"
 ] as const

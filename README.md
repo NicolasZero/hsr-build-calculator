@@ -1,36 +1,52 @@
 # Build - Calculator
 
-Herramienta para decidir que artefactos o soportes usar con un personaje de Honkai: Star Rail.
+Herramienta para crear y comparar builds de personajes de Honkai: Star Rail.
 
-## Funcionalidades del programa planeadas
+## Funcionalidades
 
-### 🔹 Registrar un personaje
+### Registrar personajes
 
-Se calcula la estadistica de un personaje sumando las estadisticas base del personaje y las estadisticas de los artefactos y soportes.
+Permite configurar las estadísticas base, artefactos, conos de luz, reliquias y buffs de un personaje. Los personajes pueden guardarse y editarse posteriormente.
 
-### 🔹 Comparador de artefactos y soportes (Por implementar)
+### Personajes guardados
 
-Comparas diferentes piezas de artefactos o soportes entre si para ver cual es mejor.
+Muestra los personajes almacenados localmente. Permite buscarlos, cambiar su vista, cargarlos para editar o eliminarlos.
 
-### 🔹 Calcular el daño (Por implementar)
+### Equipos
 
-Se calcula el daño que hace un personaje con una build.
+Permite crear equipos con hasta cuatro personajes guardados y consultar los buffs y estadísticas compartidas entre sus miembros.
 
-### 🔹 Calcular la velocidad y los turnos (Por implementar)
+### Calculador de daño
 
-Se calcula la velocidad del personaje y cuantos turnos hace en un ciclo.
+Calcula daño general, de Exultación y de Ultra Ruptura. También permite configurar varios enemigos, resistencia elemental, debilidades, objetivo único o múltiples objetivos y revisar el historial de ataques.
 
-## Futuras funcionalidades
+### Calculador de velocidad
 
-- Calculadora de ruptura y ultraruptura
-- Recomendaciones de artefactos y soportes
+Calcula acciones por ciclo y velocidad requerida según el modo de juego, los ciclos y los avances de acción.
 
-## Desarrollado con:
+### Configuración y datos
+
+- Permite elegir tema claro, oscuro o del sistema.
+- Permite cambiar el idioma de la interfaz entre español e inglés.
+- Guarda personajes y equipos en almacenamiento local.
+- Permite exportar, importar y eliminar los datos guardados.
+
+## Próximas funcionalidades
+
+- Crear conos de luz.
+- Comparar personajes o equipos.
+- Simular combates.
+- Agregar favoritos y filtros para buscar personajes y equipos.
+- Ampliar el modo offline y las instalaciones para Android y PC.
+- Mejorar la interfaz para PC, teléfonos y tablets.
+
+## Desarrollado con
+
 - Vite
 - React
 - TypeScript
 - Tailwind CSS
-- Shadcn UI
+- shadcn/ui
 
 ## Comandos
 
