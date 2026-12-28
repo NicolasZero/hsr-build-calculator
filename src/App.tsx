@@ -9,8 +9,10 @@ import CharacterBuilderPage from '@/pages/createCharacterPage'
 
 const MaintenancePage = lazy(() => import('@/pages/maintenance'))
 const TeamPage = lazy(() => import('@/pages/teamPage'))
-const SavedCharactersPage = lazy(() => import('@/pages/savedCharactersPage'))
+const SavedCharactersPage = lazy(() => import('@/components/dataBank/savedCharacters'))
+const DataBankPage = lazy(() => import('@/pages/dataBank'))
 const CreateLightConePage = lazy(() => import('@/pages/createLightCone'))
+const CreateRelicPage = lazy(() => import('@/pages/createRelicPage'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))
 const SpeedCalculatorPage = lazy(() => import('@/pages/speedCalculatorPage'))
 const SettingsPage = lazy(() => import('@/pages/settingsPage'))
@@ -25,7 +27,9 @@ function App() {
         <Route path='/' element={<Layout />}>
           <Route index element={<CharacterBuilderPage />} />
           <Route path='characters' element={<SavedCharactersPage />} />
+          <Route path='data-bank' element={<DataBankPage />} />
           <Route path='light-cones' element={<CreateLightConePage />} />
+          <Route path='relics' element={<CreateRelicPage />} />
           <Route path='build-calc' element={<MaintenancePage />} />
           <Route path='dmg-calc' element={<DamageCalculatorPage />} />
           <Route path='speed-calc' element={<SpeedCalculatorPage />} />

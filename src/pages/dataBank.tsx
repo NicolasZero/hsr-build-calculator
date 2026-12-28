@@ -1,0 +1,90 @@
+import { useState } from "react"
+import {
+    ArrowLeftIcon,
+    DiamondsFourIcon,
+    FolderUserIcon,
+    LightbulbIcon,
+    UsersThreeIcon,
+} from "@phosphor-icons/react"
+import { useTranslation } from "react-i18next"
+import { Button } from "@/components/ui/button"
+import SavedCharactersPage from "@/components/dataBank/savedCharacters"
+import SavedLightCone from "@/components/dataBank/savedLightCone"
+
+const dataSections = [
+    { key: "characters", icon: FolderUserIcon, available: true },
+    { key: "teams", icon: UsersThreeIcon, available: false },
+    { key: "lightCones", icon: LightbulbIcon, available: true },
+    { key: "relics", icon: DiamondsFourIcon, available: false },
+] as const
+
+type ActiveDataSection = "characters" | "lightCones"
+
+export default function DataBankPage() {
+    const { t } = useTranslation()
+    const [activeSection, setActiveSection] = useState<ActiveDataSection | null>(null)
+
+    if (activeSection) {
+        return (
+            <>
+                <div className="mx-auto w-full max-w-7xl px-4 pt-4 md:px-8">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setActiveSection(null)}
+                    >
+                        <ArrowLeftIcon aria-hidden="true" />
+                        {t("dataBank.back")}
+                    </Button>
+                </div>
+                {activeSection === "characters" ? <SavedCharactersPage /> : <SavedLightCone />}
+            </>
+        )
+    }
+
+    return (
+        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:px-8">
+            <header className="border bg-muted/40 p-6">
+                <h1 className="text-2xl font-semibold">{t("dataBank.title")}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {t("dataBank.description")}
+                </p>
+            </header>
+
+            <section
+                aria-label={t("dataBank.title")}
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+                {dataSections.map(({ key, icon: Icon, available }) => (
+                    <Button
+                        key={key}
+                        type="button"
+                        variant="outline"
+                        disabled={!available}
+                        onClick={() => {
+                            if (key === "characters" || key === "lightCones") {
+                                setActiveSection(key)
+                            }
+                        }}
+                        className="h-full min-h-48 flex-col items-start justify-start gap-4 whitespace-normal p-5 text-left"
+                    >
+                        <Icon size={32} weight="duotone" className="text-primary" aria-hidden="true" />
+                        <span className="flex flex-col items-start gap-1">
+                            <span className="text-base font-semibold">
+                                {t(`dataBank.${key}`)}
+                            </span>
+                            <span className="text-sm font-normal text-muted-foreground">
+                                {t(`dataBank.${key}Description`)}
+                            </span>
+                            {!available && (
+                                <span className="mt-2 text-xs font-medium text-muted-foreground">
+                                    {t("dataBank.comingSoon")}
+                                </span>
+                            )}
+                        </span>
+                    </Button>
+                ))}
+            </section>
+        </main>
+    )
+}

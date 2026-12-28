@@ -2,6 +2,7 @@
     "header": {
         "builder": "Constructor",
         "characters": "Personajes",
+        "dataBank": "Banco de datos",
         "teams": "Equipos",
         "dmg": "Daño",
         "speed": "Velocidad",
@@ -13,6 +14,20 @@
     "home": {
         "title": "Constructor de Personajes",
         "description": "Calcula las mejores builds para tus personajes"
+    },
+    "dataBank": {
+        "title": "Banco de datos",
+        "description": "Consulta y administra los datos que has guardado en este dispositivo.",
+        "characters": "Personajes",
+        "charactersDescription": "Revisa, edita y organiza tus personajes guardados.",
+        "teams": "Equipos",
+        "teamsDescription": "Consulta tus equipos guardados.",
+        "lightCones": "Conos de luz",
+        "lightConesDescription": "Explora tus conos de luz guardados.",
+        "relics": "Artefactos",
+        "relicsDescription": "Consulta tus artefactos guardados.",
+        "comingSoon": "Próximamente",
+        "back": "Volver al banco de datos"
     },
     "loading": "Cargando..."
 }

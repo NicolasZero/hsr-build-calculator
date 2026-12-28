@@ -2,28 +2,43 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { subStats, relics as relicPieces, mainStatsByType, valueByMainStat } from "@/const/relicStats"
-import type { SubStatsType, MainStatsType, PieceName } from "@/schema/relicData"
+import type { RelicData, SubStatsType, MainStatsType, PieceName } from "@/schema/relicData"
 import { useState } from "react"
 import { PlusIcon, XIcon } from "@phosphor-icons/react"
 import { useCharacter } from "@/contexts/teamContext"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-export default function RelicSelector({ className }: { className?: string }) {
-    const { relics, setRelics } = useCharacter()
+interface RelicSelectorProps {
+    className?: string
+    value?: RelicData
+    onChange?: (value: RelicData) => void
+}
+
+export default function RelicSelector({ className, value, onChange }: RelicSelectorProps) {
+    const { relics: contextRelics, setRelics } = useCharacter()
     const { t } = useTranslation(['builder', 'stats']);
+    const relics = value ?? contextRelics
+
+    const updateRelics = (update: (current: RelicData) => RelicData) => {
+        if (onChange) {
+            onChange(update(relics))
+        } else {
+            setRelics(update)
+        }
+    }
 
     // UI local que no forma parte de los datos del personaje.
     const [relicOpt, setRelicOpt] = useState<string>("")
     const [mainStatOpt, setMainStatOpt] = useState<string>("")
 
-    // Una sola fuente de verdad: el contexto. Sin estado espejo ni efectos.
+    // Los datos se leen del formulario controlado o, por defecto, del contexto.
     const setName = relics.setName ?? ""
     const mainStats = relics.relics
     const subStat = relics.subStats
 
     const setSetName = (value: string) => {
-        setRelics((current) => ({ ...current, setName: value || undefined }))
+        updateRelics((current) => ({ ...current, setName: value || undefined }))
     }
 
     const handleAddRelic = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -33,7 +48,7 @@ export default function RelicSelector({ className }: { className?: string }) {
         const mainStat = formData.get('mainStat') as MainStatsType
 
         if (!piece || !mainStat) return
-        setRelics((current) => {
+        updateRelics((current) => {
             const exists = current.relics.some((stat) => stat.piece === piece)
             return {
                 ...current,
@@ -45,7 +60,7 @@ export default function RelicSelector({ className }: { className?: string }) {
     }
 
     const removeStat = (index: number, type: "main" | "sub") => {
-        setRelics((current) => ({
+        updateRelics((current) => ({
             ...current,
             ...(type === "main"
                 ? { relics: current.relics.filter((_, idx) => idx !== index) }
@@ -63,7 +78,7 @@ export default function RelicSelector({ className }: { className?: string }) {
             toast.error(t('alerts.tooManySubStats'))
             return
         }
-        setRelics((current) => ({
+        updateRelics((current) => ({
             ...current,
             subStats: [...current.subStats, { stat, value }],
         }))

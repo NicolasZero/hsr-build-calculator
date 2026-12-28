@@ -31,6 +31,101 @@ interface CycleResult {
     totalActions: number
 }
 
+interface SimulateOptions {
+    speed: number
+    periodCount: number
+    firstCycleAV: number
+    nextCycleAV: number
+    firstCycleAdvance: number
+    nextCycleAdvance: number
+    delayPercent: number
+}
+
+const EPS = 1e-9
+
+function simulateCycles({
+    speed,
+    periodCount,
+    firstCycleAV,
+    nextCycleAV,
+    firstCycleAdvance,
+    nextCycleAdvance,
+    delayPercent,
+}: SimulateOptions): CycleResult[] {
+    if (speed <= 0 || periodCount <= 0) {
+        return Array.from({ length: Math.max(0, periodCount) }, (_, i) => {
+            const cycle = i + 1
+            const av = firstCycleAV + nextCycleAV * i
+            const advance = (firstCycleAdvance + nextCycleAdvance * i) / 100
+            return { cycle, av, advance, actions: 0, totalActions: 0 }
+        })
+    }
+
+    const baseAV = 10000 / speed
+    let currentAV = baseAV
+    let totalActions = 0
+    const results: CycleResult[] = []
+
+    for (let cycle = 1; cycle <= periodCount; cycle++) {
+        const cycleLength = cycle === 1 ? firstCycleAV : nextCycleAV
+        const cumulativeAV = firstCycleAV + nextCycleAV * (cycle - 1)
+        const cycleAdvance = (cycle === 1 ? firstCycleAdvance : nextCycleAdvance) / 100
+        const cumulativeAdvance = (firstCycleAdvance + nextCycleAdvance * (cycle - 1)) / 100
+
+        // Aplicar adelanto/retraso con piso en 0 según action_value.md
+        const netAdvance = cycleAdvance - delayPercent / 100
+        currentAV = Math.max(0, currentAV - baseAV * netAdvance)
+
+        let remainingCycleAV = cycleLength
+        let cycleActions = 0
+
+        while (currentAV <= remainingCycleAV + EPS) {
+            remainingCycleAV -= currentAV
+            cycleActions += 1
+            totalActions += 1
+            currentAV = baseAV
+        }
+
+        currentAV = Math.max(0, currentAV - remainingCycleAV)
+
+        results.push({
+            cycle,
+            av: cumulativeAV,
+            advance: cumulativeAdvance,
+            actions: cycleActions,
+            totalActions,
+        })
+    }
+
+    return results
+}
+
+function findRequiredSpeed(
+    targetActions: number,
+    options: Omit<SimulateOptions, "speed">
+): number {
+    if (targetActions <= 0) return 0
+    const totalActionsAt = (speed: number) =>
+        simulateCycles({ ...options, speed }).at(-1)?.totalActions ?? 0
+
+    let low = 0
+    let high = 500
+    while (totalActionsAt(high) < targetActions && high < 10000) {
+        high *= 2
+    }
+
+    for (let i = 0; i < 60; i++) {
+        const mid = (low + high) / 2
+        if (totalActionsAt(mid) >= targetActions) {
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+
+    return high
+}
+
 const formatNumber = (value: number, maximumFractionDigits = 2) =>
     new Intl.NumberFormat("es-ES", { maximumFractionDigits }).format(value)
 
@@ -128,6 +223,7 @@ export default function SpeedCalculatorPage() {
     const [targetActions, setTargetActions] = useState("5")
     const [firstCycleAdvance, setFirstCycleAdvance] = useState("0")
     const [nextCycleAdvance, setNextCycleAdvance] = useState("0")
+    const [delayPercent, setDelayPercent] = useState("0")
     const [isLoadTeamOpen, setIsLoadTeamOpen] = useState(false)
     const [isCharacterModalOpen, setIsCharacterModalOpen] = useState(false)
 
@@ -162,6 +258,7 @@ export default function SpeedCalculatorPage() {
     const periodCount = gameMode === "apoc" ? 1 : parsedCycleCount
     const validFirstAdvance = parseNumber(firstCycleAdvance)
     const validNextAdvance = parseNumber(nextCycleAdvance)
+    const validDelay = parseNumber(delayPercent)
     const validTargetActions = parseNumber(targetActions)
     const validTarget = validTargetActions !== null
         && Number.isInteger(validTargetActions)
@@ -172,39 +269,30 @@ export default function SpeedCalculatorPage() {
         && validFirstAdvance >= 0
         && validNextAdvance !== null
         && validNextAdvance >= 0
+        && validDelay !== null
+        && validDelay >= 0
     const totalAV = gameMode === "apoc"
         ? 2000
         : validCycleCount
             ? modeSettings.firstCycleAV + modeSettings.nextCycleAV * (parsedCycleCount - 1)
             : 0
-    const totalAdvance = validFirstAdvance !== null && validNextAdvance !== null
-        ? (validFirstAdvance + validNextAdvance * Math.max(0, periodCount - 1)) / 100
-        : 0
+    const simBaseOptions = {
+        periodCount,
+        firstCycleAV: gameMode === "apoc" ? 2000 : modeSettings.firstCycleAV,
+        nextCycleAV: gameMode === "apoc" ? 0 : modeSettings.nextCycleAV,
+        firstCycleAdvance: validFirstAdvance ?? 0,
+        nextCycleAdvance: gameMode === "apoc" ? 0 : (validNextAdvance ?? 0),
+        delayPercent: validDelay ?? 0,
+    }
     const requiredSpeed = validInputs && validTarget && totalAV > 0
-        ? Math.max(0, ((validTargetActions! - totalAdvance) * 10000) / totalAV)
+        ? findRequiredSpeed(validTargetActions!, simBaseOptions)
         : null
     const calculationSpeed = calculationMode === "speed" ? requiredSpeed : sourceSpeed
     const validSpeed = calculationSpeed !== null && calculationSpeed >= 0
 
-    const cycleResults: CycleResult[] = []
-    let previousActions = 0
-    if (validInputs && validSpeed) {
-        for (let cycle = 1; cycle <= periodCount; cycle++) {
-            const av = gameMode === "apoc"
-                ? 2000
-                : modeSettings.firstCycleAV + modeSettings.nextCycleAV * (cycle - 1)
-            const advance = (validFirstAdvance! + validNextAdvance! * (cycle - 1)) / 100
-            const totalActions = Math.floor((av * calculationSpeed) / 10000 + advance + 1e-9)
-            cycleResults.push({
-                cycle,
-                av,
-                advance,
-                actions: totalActions - previousActions,
-                totalActions,
-            })
-            previousActions = totalActions
-        }
-    }
+    const cycleResults: CycleResult[] = validInputs && validSpeed
+        ? simulateCycles({ ...simBaseOptions, speed: calculationSpeed })
+        : []
 
     const handleTeamSelect = (team: StoredTeam) => {
         setInputSource("team")
@@ -375,6 +463,15 @@ export default function SpeedCalculatorPage() {
                             />
                         </Field>
                     )}
+                    <Field label="Retraso de acción por ciclo (%)">
+                        <Input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={delayPercent}
+                            onChange={(event) => setDelayPercent(event.target.value)}
+                        />
+                    </Field>
 
                     {calculationMode === "speed" && (
                         <Field label="Acciones objetivo al final del periodo">
@@ -395,7 +492,7 @@ export default function SpeedCalculatorPage() {
                 <CardHeader>
                     <CardTitle>Resultado</CardTitle>
                     <CardDescription>
-                        AV del ciclo dividido entre 10.000 / velocidad, más el avance de acción acumulado.
+                        Simulación turno a turno según action_value.md (AV base = 10.000 / SPD, adelantos/retrasos con piso en 0).
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -473,7 +570,7 @@ export default function SpeedCalculatorPage() {
                         </div>
                     )}
                     <p className="text-xs text-muted-foreground">
-                        Estimación acumulada: el AA indicado se suma al final de cada ciclo; no simula el momento exacto en que se usan las habilidades.
+                        Simulación turno a turno con AV base reiniciado tras cada acción y adelanto/retraso acotado a 0 (`max(0, AV - AV Base × (AA% - Retraso%))`). No contempla cambios de SPD a mitad de turno ni reinicios por cambio de oleada.
                     </p>
                 </CardContent>
             </Card>

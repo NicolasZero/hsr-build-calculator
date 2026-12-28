@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useLocation, useNavigate } from "react-router"
 import { FloppyDiskIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
@@ -39,8 +40,21 @@ const initialForm = (): SavedLightCone => ({
 
 export default function CreateLightConePage() {
     const { t } = useTranslation("stats")
-    const { refreshLightCones } = useCharacter()
-    const [form, setForm] = useState(initialForm)
+    const { lightCones: savedLightCones, refreshLightCones } = useCharacter()
+    const location = useLocation()
+    const navigate = useNavigate()
+    const locationState: unknown = location.state
+    const requestedLightConeId =
+        typeof locationState === "object" &&
+        locationState !== null &&
+        "lightConeId" in locationState &&
+        typeof locationState.lightConeId === "number"
+            ? locationState.lightConeId
+            : undefined
+    const selectedLightCone = savedLightCones.find((lightCone) => lightCone.id === requestedLightConeId)
+    const [form, setForm] = useState(() => selectedLightCone
+        ? { ...selectedLightCone, buffs: selectedLightCone.buffs.map((buff) => ({ ...buff })) }
+        : initialForm())
     const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
     const [buffError, setBuffError] = useState("")
     const [buffFormKey, setBuffFormKey] = useState(0)
@@ -61,6 +75,11 @@ export default function CreateLightConePage() {
             isActive = false
         }
     }, [])
+
+    useEffect(() => {
+        if (requestedLightConeId === undefined) return
+        navigate(location.pathname, { replace: true, state: null })
+    }, [location.pathname, navigate, requestedLightConeId])
 
     const addBuff = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()

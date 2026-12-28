@@ -41,8 +41,9 @@ export default function Header() {
 
     const publicLinks = [
         { name: t("header.builder"), path: "/" },
-        { name: t("header.characters"), path: "/characters" },
+        { name: t("header.dataBank"), path: "/data-bank" },
         { name: t("baseStats.lightCone", { ns: "builder" }), path: "/light-cones" },
+        { name: t("relics.title", { ns: "builder" }), path: "/relics" },
         { name: t("header.teams"), path: "/teams" },
         { name: t("header.dmg"), path: "/dmg-calc" },
         { name: t("header.speed"), path: "/speed-calc" },

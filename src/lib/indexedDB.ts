@@ -2,6 +2,7 @@ import type { Character } from "@/schema/character"
 import type { BuffData } from "@/schema/buffData"
 import type { RelicData } from "@/schema/relicData"
 import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
+import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
 
 export interface SavedCharacterBuild {
     id?: number;
@@ -36,11 +37,12 @@ export interface StoredTeam extends SavedTeam {
 }
 
 const DB_NAME = "teamBuilder"
-const DB_VERSION = 5
+const DB_VERSION = 6
 
 const CHARACTERS_STORE = "characters"
 const TEAMS_STORE = "teams"
 const LIGHT_CONES_STORE = "lightCones"
+const RELICS_STORE = "relics"
 
 let dbInstance: IDBDatabase | null = null
 let dbInitPromise: Promise<IDBDatabase> | null = null
@@ -112,6 +114,10 @@ export const initDB = (): Promise<IDBDatabase> => {
             const lightConesStore = ensureStore(db, tx, LIGHT_CONES_STORE)
             ensureIndex(lightConesStore, "name", "name")
             ensureIndex(lightConesStore, "updatedAt", "updatedAt")
+
+            const relicsStore = ensureStore(db, tx, RELICS_STORE)
+            ensureIndex(relicsStore, "name", "name")
+            ensureIndex(relicsStore, "updatedAt", "updatedAt")
 
             // Índice antiguo sobre un array sin multiEntry: no permitía buscar por
             // personaje y solo ocupaba espacio.
@@ -394,6 +400,59 @@ export const eliminarConoLuz = async (id: number): Promise<void> => {
     })
 }
 
+// ===== Reliquias ===== //
+export const guardarReliquia = async (relic: SavedRelic): Promise<StoredRelic> => {
+    return withStore(RELICS_STORE, "readwrite", async (store) => {
+        const now = Date.now()
+        const existing = typeof relic.id === "number"
+            ? await requestToPromise<SavedRelic | undefined>(store.get(relic.id))
+            : undefined
+
+        const record: SavedRelic = {
+            ...(typeof relic.id === "number" ? { id: relic.id } : {}),
+            name: relic.name.trim(),
+            mainStats: (relic.mainStats ?? []).map((stat) => ({ ...stat })),
+            subStats: (relic.subStats ?? []).map((stat) => ({ ...stat })),
+            buffs: (relic.buffs ?? []).map((buff) => ({ ...buff })),
+            createdAt: existing?.createdAt ?? relic.createdAt ?? now,
+            updatedAt: now,
+        }
+
+        const key = await requestToPromise(store.put(record))
+        return {
+            ...record,
+            id: Number(key),
+            createdAt: record.createdAt ?? now,
+            updatedAt: record.updatedAt ?? now,
+        }
+    })
+}
+
+export const obtenerReliquias = async (): Promise<StoredRelic[]> => {
+    return withStore(RELICS_STORE, "readonly", async (store) => {
+        const records = await requestToPromise<SavedRelic[]>(store.getAll())
+        return records
+            .filter((record): record is SavedRelic & { id: number } =>
+                typeof record.id === "number"
+            )
+            .map((record) => ({
+                ...record,
+                id: record.id,
+                mainStats: record.mainStats ?? [],
+                subStats: record.subStats ?? [],
+                buffs: record.buffs ?? [],
+                createdAt: record.createdAt ?? record.updatedAt ?? 0,
+                updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+            }))
+    })
+}
+
+export const eliminarReliquia = async (id: number): Promise<void> => {
+    return withStore(RELICS_STORE, "readwrite", async (store) => {
+        await requestToPromise(store.delete(id))
+    })
+}
+
 
 // ===== Operaciones Globales (Limpiar, Exportar, Importar) ===== //
 
@@ -404,17 +463,19 @@ export interface DatabaseExportData {
     characters: StoredCharacterBuild[];
     teams?: StoredTeam[];
     lightCones?: StoredLightCone[];
+    relics?: StoredRelic[];
 }
 
 /**
  * Limpia todos los registros de personajes, equipos y conos de luz.
  */
 export const limpiarBaseDeDatos = async (): Promise<void> => {
-    const tx = await openTransaction([CHARACTERS_STORE, TEAMS_STORE, LIGHT_CONES_STORE], "readwrite")
+    const tx = await openTransaction([CHARACTERS_STORE, TEAMS_STORE, LIGHT_CONES_STORE, RELICS_STORE], "readwrite")
     const done = transactionDone(tx)
     tx.objectStore(CHARACTERS_STORE).clear()
     tx.objectStore(TEAMS_STORE).clear()
     tx.objectStore(LIGHT_CONES_STORE).clear()
+    tx.objectStore(RELICS_STORE).clear()
     await done
 }
 
@@ -425,6 +486,7 @@ export const exportarBaseDeDatosCompleta = async (): Promise<DatabaseExportData>
     const characters = await obtenerPersonajes()
     const teams = await obtenerEquipos()
     const lightCones = await obtenerConosLuz()
+    const relics = await obtenerReliquias()
     return {
         version: DB_VERSION,
         exportedAt: new Date().toISOString(),
@@ -432,6 +494,7 @@ export const exportarBaseDeDatosCompleta = async (): Promise<DatabaseExportData>
         characters,
         teams,
         lightCones,
+        relics,
     }
 }
 
@@ -453,6 +516,7 @@ export interface ImportResult {
     importedCharacters: number;
     importedTeams: number;
     importedLightCones: number;
+    importedRelics: number;
 }
 
 /**
@@ -474,6 +538,7 @@ export const importarDatos = async (
     let importedCharacters = 0
     let importedTeams = 0
     let importedLightCones = 0
+    let importedRelics = 0
 
     // Si reemplaza o fusiona, mapeamos ids de personajes para reasignar ids a los equipos
     const characterIdMap = new Map<number, number>()
@@ -489,6 +554,15 @@ export const importarDatos = async (
                 lightConeIdMap.set(oldId, saved.id)
             }
             importedLightCones++
+        }
+    }
+
+    if (Array.isArray(data.relics) && data.relics.length > 0) {
+        for (const relic of data.relics) {
+            const relicToSave: SavedRelic = { ...relic }
+            if (mode === "merge") delete relicToSave.id
+            await guardarReliquia(relicToSave)
+            importedRelics++
         }
     }
 
@@ -535,5 +609,6 @@ export const importarDatos = async (
         importedCharacters,
         importedTeams,
         importedLightCones,
+        importedRelics,
     }
 }
