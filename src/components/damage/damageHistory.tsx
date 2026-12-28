@@ -6,6 +6,7 @@ export interface DamageHistoryEntry {
     characterName: string
     damageType: string
     element: string
+    attackCategory: string
     enemyName: string
     damageLabel: string
     damage: number
@@ -65,7 +66,7 @@ export function DamageHistory({ entries, onRemove, onClear }: DamageHistoryProps
                                         {entry.characterName} · {entry.damageType} · {entry.element}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        {entry.damageLabel} · {entry.enemyName} ·{" "}
+                                        {entry.attackCategory} · {entry.damageLabel} · {entry.enemyName} ·{" "}
                                         {new Date(entry.registeredAt).toLocaleTimeString()}
                                     </p>
                                 </div>

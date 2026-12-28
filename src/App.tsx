@@ -10,6 +10,7 @@ import CharacterBuilderPage from '@/pages/createCharacterPage'
 const MaintenancePage = lazy(() => import('@/pages/maintenance'))
 const TeamPage = lazy(() => import('@/pages/teamPage'))
 const SavedCharactersPage = lazy(() => import('@/pages/savedCharactersPage'))
+const CreateLightConePage = lazy(() => import('@/pages/createLightCone'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))
 const SpeedCalculatorPage = lazy(() => import('@/pages/speedCalculatorPage'))
 const SettingsPage = lazy(() => import('@/pages/settingsPage'))
@@ -24,6 +25,7 @@ function App() {
         <Route path='/' element={<Layout />}>
           <Route index element={<CharacterBuilderPage />} />
           <Route path='characters' element={<SavedCharactersPage />} />
+          <Route path='light-cones' element={<CreateLightConePage />} />
           <Route path='build-calc' element={<MaintenancePage />} />
           <Route path='dmg-calc' element={<DamageCalculatorPage />} />
           <Route path='speed-calc' element={<SpeedCalculatorPage />} />

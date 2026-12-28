@@ -25,6 +25,10 @@ export function EnemyCard({
 }) {
     const imageUrl = useBlobUrl(enemy.image)
     const weaknesses = enemy.weaknesses ?? [enemy.weakness]
+    const maxHP = enemy.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
+    const hpPercent = Number(
+        Math.min(100, Math.max(0, ((enemy.hp ?? maxHP) / maxHP) * 100)).toFixed(2)
+    )
 
     return (
         <article
@@ -50,7 +54,7 @@ export function EnemyCard({
                 )}
             </section>
 
-            <section className="flex gap-4">
+            <section className="flex gap-3">
                 {imageUrl ? (
                     <img
                         src={imageUrl}
@@ -63,12 +67,13 @@ export function EnemyCard({
                     </div>
                 )}
                 <div>
-                    <p className="text-xs text-muted-foreground">Nivel {enemy.lvl}</p>
+                    <p className="text-xs text-muted-foreground">Nivel {enemy.lvl} - Vida: {hpPercent}%</p>
+                    {/* <p className="text-xs text-muted-foreground"></p> */}
                     <div className="mt-1.5 flex flex-wrap gap-1">
                         {weaknesses.map((element) => (
                             <span
                                 key={element}
-                                className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                                className="bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
                             >
                                 {translateElement(element)}
                             </span>

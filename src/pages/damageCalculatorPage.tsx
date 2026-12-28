@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DamageHistory, type DamageHistoryEntry } from "@/components/damage/damageHistory"
 import { DamageField as Field } from "@/components/damage/damageField"
 import { DamageResult } from "@/components/damage/damageResult"
-import {displayNumber} from "@/utils/displayNumber"
+import { displayNumber } from "@/utils/displayNumber"
 import { EnemyCard } from "@/components/damage/enemyCard"
 import { EnemyEditor } from "@/components/damage/enemyEditor"
 import { TeamMemberBadge } from "@/components/damage/teamMemberBadge"
@@ -15,10 +15,10 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useTeam } from "@/contexts/teamContext"
 import Loader from "@/components/layout/loader"
-import { attackTarget } from "@/const/battleData"
+import { attackTarget, attackType } from "@/const/battleData"
 import { enemyDefault } from "@/const/enemyTemplate"
 import type { EnemyData } from "@/schema/enemyData"
-import type { AttackTarget, Element } from "@/schema/statsData"
+import type { AttackTarget, AttackType, Element } from "@/schema/statsData"
 import type { StoredTeam } from "@/lib/indexedDB"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
 import {
@@ -47,6 +47,15 @@ const DAMAGE_TYPE_LABELS: Record<DamageType, string> = {
 
 const MAX_ENEMIES = 7
 
+type BounceTargetMode = "highestHp" | "lowestHp" | "evenly" | "random"
+
+const BOUNCE_TARGET_LABELS: Record<BounceTargetMode, string> = {
+    highestHp: "Enemigo con más vida",
+    lowestHp: "Enemigo con menos vida",
+    evenly: "Repartido equitativamente",
+    random: "Aleatorio",
+}
+
 function createDefaultEnemy(index = 0): EnemyData {
     const baseName = enemyDefault.name || "Enemigo"
     return {
@@ -66,6 +75,7 @@ interface HitGroup {
 
 interface DamageSegment extends HitGroup {
     result: DamageCalculationResult
+    targetName: string
 }
 
 interface DamageAttackResult {
@@ -76,6 +86,69 @@ interface DamageAttackResult {
 const numberValue = (value: string): number => {
     const parsed = Number(value)
     return Number.isFinite(parsed) ? parsed : 0
+}
+
+const getEnemyHpPercent = (enemy: EnemyData): number => {
+    const maxHP = enemy.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
+    return Math.min(100, Math.max(0, ((enemy.hp ?? maxHP) / maxHP) * 100))
+}
+
+const getEnemyCurrentHP = (enemy: EnemyData): number => {
+    const maxHP = enemy.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
+    return enemy.hp ?? maxHP
+}
+
+const getBounceHitAllocations = (
+    hits: number,
+    enemies: EnemyData[],
+    activeEnemyIndex: number,
+    mode: BounceTargetMode,
+    evenHitOffset = 0
+): { index: number; hits: number }[] => {
+    const eligibleEnemies = enemies
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => getEnemyHpPercent(item) > 0)
+        .sort(
+            (left, right) =>
+                (left.index - activeEnemyIndex + enemies.length) % enemies.length -
+                (right.index - activeEnemyIndex + enemies.length) % enemies.length
+        )
+    const targets = eligibleEnemies.length > 0
+        ? eligibleEnemies
+        : [{ item: enemies[activeEnemyIndex], index: activeEnemyIndex }]
+
+    if (mode === "highestHp" || mode === "lowestHp") {
+        const target = targets.reduce((best, candidate) => {
+            const hpDifference = getEnemyCurrentHP(candidate.item) - getEnemyCurrentHP(best.item)
+            return mode === "highestHp"
+                ? hpDifference > 0 ? candidate : best
+                : hpDifference < 0 ? candidate : best
+        })
+        return [{ index: target.index, hits }]
+    }
+
+    const allocations = new Map<number, number>()
+    if (mode === "evenly") {
+        const hitsPerEnemy = Math.floor(hits / targets.length)
+        const remainingHits = hits % targets.length
+        targets.forEach(({ index }) => {
+            if (hitsPerEnemy > 0) allocations.set(index, hitsPerEnemy)
+        })
+        for (let hit = 0; hit < remainingHits; hit += 1) {
+            const target = targets[(evenHitOffset + hit) % targets.length]
+            allocations.set(target.index, (allocations.get(target.index) ?? 0) + 1)
+        }
+    } else {
+        for (let hit = 0; hit < hits; hit += 1) {
+            const target = targets[Math.floor(Math.random() * targets.length)]
+            allocations.set(target.index, (allocations.get(target.index) ?? 0) + 1)
+        }
+    }
+
+    return Array.from(allocations, ([index, allocatedHits]) => ({
+        index,
+        hits: allocatedHits,
+    }))
 }
 
 const getEnemyElementalResistance = (
@@ -94,9 +167,11 @@ export default function DamageCalculatorPage() {
     const [selectedMemberId, setSelectedMemberId] = useState("")
     const [attackElement, setAttackElement] = useState<Element>("physical")
     const [attackStat, setAttackStat] = useState<AttackStat>("atk")
+    const [attackCategory, setAttackCategory] = useState<AttackType>("basic")
     const [skillMultiplier, setSkillMultiplier] = useState("100")
     const [adjacentSkillMultiplier, setAdjacentSkillMultiplier] = useState("50")
     const [attackTargetType, setAttackTargetType] = useState<AttackTarget>("single")
+    const [bounceTargetMode, setBounceTargetMode] = useState<BounceTargetMode>("highestHp")
     const [hitMultiplier, setHitMultiplier] = useState("100")
     const [hitCount, setHitCount] = useState("1")
     const [hitToughnessReduction, setHitToughnessReduction] = useState("30")
@@ -130,25 +205,25 @@ export default function DamageCalculatorPage() {
     const result = useMemo<DamageAttackResult | null>(() => {
         if (!hasAttacked || !chosenMember || !memberStats) return null
         const character = chosenMember.build.character
-        const effectiveResistance = getEnemyElementalResistance(enemy, attackElement)
-
-        const sharedInput = {
+        const createSharedInput = (target: EnemyData) => ({
             damageType,
             baseStat: getStatValue(attackStat, character, memberStats),
             damageBonus: memberStats.dmg,
+            elementalDamageBonus: memberStats.elementalDmg[attackElement],
+            typeDamageBonus: memberStats.typeDamage[attackCategory],
             originalDmg: memberStats.originalDmg,
             critRate: memberStats.propCrit,
             critDamage: memberStats.dmgCrit,
             attackerLevel: Number(character.lvl) || 80,
-            enemyLevel: enemy.lvl,
-            enemyResistance: effectiveResistance,
+            enemyLevel: target.lvl,
+            enemyResistance: getEnemyElementalResistance(target, attackElement),
             resistancePenetration: memberStats.penRes,
-            defenseReduction: (enemy.defenseReduction ?? 0) + memberStats.redDef,
-            // defenseIgnore: enemy.defenseIgnore ?? 0,
+            defenseReduction: (target.defenseReduction ?? 0) + memberStats.redDef,
+            // defenseIgnore: target.defenseIgnore ?? 0,
             defenseIgnore: memberStats.redDef ?? 0,
-            vulnerability: (enemy.vulnerability ?? 0) + memberStats.vul,
-            mitigation: enemy.mitigation ?? 0,
-            toughnessBroken: enemy.toughnessBroken ?? false,
+            vulnerability: (target.vulnerability ?? 0) + memberStats.vul,
+            mitigation: target.mitigation ?? 0,
+            toughnessBroken: target.toughnessBroken ?? false,
 
             // Elation
             elation: memberStats.elation,
@@ -163,7 +238,7 @@ export default function DamageCalculatorPage() {
             breakEffect: memberStats.breakEffect,
             breakDamage: memberStats.breakDamage,
             superBreakDamage: memberStats.superBreakDamage,
-        }
+        })
         const groups = attackTargetType === "bounce"
             ? hitGroups
             : [{
@@ -172,17 +247,39 @@ export default function DamageCalculatorPage() {
                 hits: 1,
                 toughnessReduction: numberValue(toughnessReduction),
             }]
-        const segments = groups.map((group) => ({
-            ...group,
-            result: calculateDamage({
-                ...sharedInput,
-                skillMultiplier: group.multiplier,
-                toughnessReduction:
-                    damageType === "superBreak" && attackTargetType === "bounce"
-                        ? group.toughnessReduction
-                        : numberValue(toughnessReduction),
-            }),
-        }))
+        const groupHitOffsets = attackTargetType === "bounce" && bounceTargetMode === "evenly"
+            ? groups.map((_, index) =>
+                groups.slice(0, index).reduce((total, previousGroup) => total + previousGroup.hits, 0)
+            )
+            : []
+        const segments = groups.flatMap((group, groupIndex) => {
+            const allocations = attackTargetType === "bounce"
+                ? getBounceHitAllocations(
+                    group.hits,
+                    enemies,
+                    activeEnemyIndex,
+                    bounceTargetMode,
+                    groupHitOffsets[groupIndex] ?? 0
+                )
+                : [{ index: activeEnemyIndex, hits: group.hits }]
+            return allocations.map(({ index, hits }) => {
+                const target = enemies[index] ?? enemy
+                return {
+                    ...group,
+                    id: `${group.id}-${index}`,
+                    hits,
+                    targetName: target.name || "Enemigo",
+                    result: calculateDamage({
+                        ...createSharedInput(target),
+                        skillMultiplier: group.multiplier,
+                        toughnessReduction:
+                            damageType === "superBreak" && attackTargetType === "bounce"
+                                ? group.toughnessReduction
+                                : numberValue(toughnessReduction),
+                    }),
+                }
+            })
+        })
         const firstResult = segments[0]?.result
         if (!firstResult) return null
 
@@ -207,10 +304,10 @@ export default function DamageCalculatorPage() {
 
         return { total, segments }
     }, [
-        hasAttacked, chosenMember, memberStats, skillMultiplier, enemy,
-        attackElement, attackStat, damageType, punchline, certifiedBanger,
+        hasAttacked, chosenMember, memberStats, skillMultiplier, enemy, enemies, activeEnemyIndex,
+        attackElement, attackCategory, attackStat, damageType, punchline, certifiedBanger,
         hasCertifiedBanger, toughnessReduction, toughnessEfficiency,
-        attackTargetType, hitGroups,
+        attackTargetType, bounceTargetMode, hitGroups,
     ])
 
     const affectedEnemyResults = useMemo(() => {
@@ -232,6 +329,8 @@ export default function DamageCalculatorPage() {
                 damageType,
                 baseStat: getStatValue(attackStat, character, memberStats),
                 damageBonus: memberStats.dmg,
+                elementalDamageBonus: memberStats.elementalDmg[attackElement],
+                typeDamageBonus: memberStats.typeDamage[attackCategory],
                 originalDmg: memberStats.originalDmg,
                 critRate: memberStats.propCrit,
                 critDamage: memberStats.dmgCrit,
@@ -268,7 +367,7 @@ export default function DamageCalculatorPage() {
         })
     }, [
         hasAttacked, chosenMember, memberStats, enemies, activeEnemyIndex,
-        attackTargetType, damageType, attackStat, attackElement,
+        attackTargetType, damageType, attackStat, attackElement, attackCategory,
         punchline, certifiedBanger, hasCertifiedBanger,
         toughnessReduction, toughnessEfficiency, skillMultiplier,
         adjacentSkillMultiplier,
@@ -374,6 +473,7 @@ export default function DamageCalculatorPage() {
                 characterName: chosenMember.name,
                 damageType: DAMAGE_TYPE_LABELS[damageType],
                 element: attackElement,
+                attackCategory: t(`battle.attackType.${attackCategory}`),
                 enemyName: isAreaAttack
                     ? `${enemy.name || "Enemigo"} + ${affectedEnemyResults.length} objetivo${affectedEnemyResults.length === 1 ? "" : "s"}`
                     : enemy.name || "Enemigo",
@@ -464,10 +564,10 @@ export default function DamageCalculatorPage() {
     if (teamMembers.length === 0 && teams.length === 0) {
         return (
             <main className="mx-auto flex flex-col min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
-                <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
 
                 <Card className="w-full max-w-lg text-center">
                     <CardHeader>
+                        <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
 
                         <CardTitle className="text-xl">No hay personajes en tu equipo</CardTitle>
                         <CardDescription>
@@ -504,6 +604,7 @@ export default function DamageCalculatorPage() {
                         <CrosshairIcon size={22} className="text-primary" />
                         <h2 className="text-lg font-semibold">Equipo y ataque</h2>
                     </div>
+
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <Field label="Equipo seleccionado">
                             <Button
@@ -530,7 +631,7 @@ export default function DamageCalculatorPage() {
                                 </SelectContent>
                             </Select>
                         </Field>
-                        <Field label="Tipo de ataque">
+                        <Field label="Alcance del ataque">
                             <Select
                                 value={attackTargetType}
                                 onValueChange={(value) => {
@@ -549,6 +650,21 @@ export default function DamageCalculatorPage() {
                                 </SelectContent>
                             </Select>
                         </Field>
+                        <Field label="Tipo de ataque">
+                            <Select
+                                value={attackCategory}
+                                onValueChange={(value) => setAttackCategory(value as AttackType)}
+                            >
+                                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {attackType.map((type) => (
+                                        <SelectItem key={type} value={type}>
+                                            {t(`battle.attackType.${type}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
                         <Field label="Elemento del ataque">
                             <Select value={attackElement} onValueChange={(value) => setAttackElement(value as Element)}>
                                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -559,6 +675,7 @@ export default function DamageCalculatorPage() {
                                 </SelectContent>
                             </Select>
                         </Field>
+
                         {damageType === "general" && (
                             <Field label="Stat base">
                                 <Select value={attackStat} onValueChange={(value) => setAttackStat(value as AttackStat)}>
@@ -571,35 +688,62 @@ export default function DamageCalculatorPage() {
                                 </Select>
                             </Field>
                         )}
+
                         {attackTargetType !== "bounce" && (
-                            <Field label={damageType === "superBreak" ? "Multiplicador de UltraRuptura (%)" : "Multiplicador de habilidad (%)"}>
-                                <Input
-                                    type="number"
-                                    min="0"
-                                    step="any"
-                                    value={skillMultiplier}
-                                    onChange={(event) => setSkillMultiplier(event.target.value)}
-                                    required
-                                />
+                            <Field label={damageType === "superBreak" ? "Multiplicador de UltraRuptura" : "Multiplicador del ataque"}>
+                                <div className="relative flex items-center">
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={skillMultiplier}
+                                        onChange={(event) => setSkillMultiplier(event.target.value)}
+                                        required
+                                    />
+                                    <span className="absolute right-3 text-sm text-muted-foreground pointer-events-none">
+                                        %
+                                    </span>
+                                </div>
                             </Field>
                         )}
+
                         {attackTargetType === "blast" && (
-                            <Field label="Multiplicador de los adyacentes (%)">
-                                <Input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    step="any"
-                                    value={adjacentSkillMultiplier}
-                                    onChange={(event) => setAdjacentSkillMultiplier(event.target.value)}
-                                    required
-                                />
+                            <Field label="Multiplicador de adyacentes">
+                                <div className="relative flex items-center">
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="any"
+                                        value={adjacentSkillMultiplier}
+                                        onChange={(event) => setAdjacentSkillMultiplier(event.target.value)}
+                                        required
+                                    />
+                                    <span className="absolute right-3 text-sm text-muted-foreground pointer-events-none">
+                                        %
+                                    </span>
+                                </div>
                             </Field>
                         )}
                     </div>
 
                     {attackTargetType === "bounce" && (
                         <div className="mt-4 border p-4">
+                            <div className="mb-4 max-w-sm">
+                                <Field label="Objetivo del rebote">
+                                    <Select
+                                        value={bounceTargetMode}
+                                        onValueChange={(value) => setBounceTargetMode(value as BounceTargetMode)}
+                                    >
+                                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            {(Object.entries(BOUNCE_TARGET_LABELS) as [BounceTargetMode, string][]).map(([key, label]) => (
+                                                <SelectItem key={key} value={key}>{label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </div>
                             <h3 className="font-medium">Grupos de impactos del rebote</h3>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Agrega cada multiplicador y cuántas veces impacta. Por ejemplo: 100% × 1 y 50% × 3.
@@ -669,26 +813,16 @@ export default function DamageCalculatorPage() {
 
                     {/* Campos específicos de Exultación */}
                     {damageType === "elation" && (
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2 p-4 border border-exultation">
                             <label className="flex cursor-pointer items-center gap-2 self-end border px-3 py-2 text-sm">
                                 <Checkbox
                                     checked={hasCertifiedBanger}
                                     onCheckedChange={(checked) => setHasCertifiedBanger(checked === true)}
                                 />
-                                <span>Tiene Certified Banger</span>
+                                <span>Es el "Momento Aha"</span>
                             </label>
                             {hasCertifiedBanger ? (
-                                <Field label="Certified Banger (stacks)">
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        step="any"
-                                        value={certifiedBanger}
-                                        onChange={(event) => setCertifiedBanger(event.target.value)}
-                                    />
-                                </Field>
-                            ) : (
-                                <Field label="Punchline (stacks)">
+                                <Field label="Puntos de Chistes">
                                     <Input
                                         type="number"
                                         min="0"
@@ -697,6 +831,17 @@ export default function DamageCalculatorPage() {
                                         onChange={(event) => setPunchline(event.target.value)}
                                     />
                                 </Field>
+                            ) : (
+                                <Field label="Cantidad de Bien Hecho">
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={certifiedBanger}
+                                        onChange={(event) => setCertifiedBanger(event.target.value)}
+                                    />
+                                </Field>
+                                
                             )}
                         </div>
                     )}
@@ -727,8 +872,10 @@ export default function DamageCalculatorPage() {
                         </div>
                     )}
 
-                    <Field label="Personaje que ataca">
                         {teamMembers.length > 0 ? (
+                            <>
+                        
+                            <p className="text-sm mt-3">Personaje que ataca</p>
                             <div className="flex flex-wrap gap-2">
                                 {teamMembers.map((member) => (
                                     <TeamMemberBadge
@@ -743,12 +890,12 @@ export default function DamageCalculatorPage() {
                                     />
                                 ))}
                             </div>
+                            </>
                         ) : (
-                            <p className="border border-dashed px-3 py-2 text-sm text-muted-foreground w-fit">
-                                Elige un integrante
+                            <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
+                                Selecciona un equipo
                             </p>
                         )}
-                    </Field>
 
                 </section>
 
@@ -820,7 +967,9 @@ export default function DamageCalculatorPage() {
                         <div>
                             <h2 className="text-lg font-semibold">Resultado del ataque</h2>
                             <p className="text-sm text-muted-foreground">
-                                {chosenMember.name} · {DAMAGE_TYPE_LABELS[damageType]} · {[attackElement]} · {enemy.name || "Enemigo"}
+                                {chosenMember.name} · {DAMAGE_TYPE_LABELS[damageType]} · {[attackElement]} · {attackTargetType === "bounce"
+                                    ? `Rebote: ${BOUNCE_TARGET_LABELS[bounceTargetMode]}`
+                                    : enemy.name || "Enemigo"}
                             </p>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -900,7 +1049,7 @@ export default function DamageCalculatorPage() {
                             <ul className="mt-2 flex flex-col gap-2 text-sm text-muted-foreground">
                                 {result.segments.map((segment) => (
                                     <li key={segment.id}>
-                                        {segment.multiplier}% {damageType === "superBreak" ? "de UltraRuptura" : "de habilidad"}
+                                        {segment.targetName} · {segment.multiplier}% {damageType === "superBreak" ? "de UltraRuptura" : "de habilidad"}
                                         {damageType === "superBreak" && ` · firmeza efectiva: ${segment.result.effectiveToughnessReduction?.toFixed(2)}`}
                                         {" · "}{segment.hits} {segment.hits === 1 ? "impacto" : "impactos"} · {displayNumber(segment.result.expected)} por impacto · subtotal: {displayNumber(segment.result.expected * segment.hits)}
                                     </li>
@@ -909,7 +1058,7 @@ export default function DamageCalculatorPage() {
                         </div>
                     )}
                     <details className="mt-4 text-sm">
-                        <summary className="cursor-pointer font-medium">Ver desglose del cálculo</summary>
+                        <summary className="cursor-pointer font-medium">Ver detalles del cálculo</summary>
                         <ul className="mt-3 grid gap-2 text-muted-foreground sm:grid-cols-2">
                             {damageType === "general" && (
                                 <>

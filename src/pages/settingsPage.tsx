@@ -189,7 +189,7 @@ export default function SettingsPage() {
                 setIsImportDialogOpen(false)
                 setPendingImportData(null)
                 toast.success(
-                    `Importación completada: ${result.importedCharacters} personaje(s), ${result.importedTeams} equipo(s).`
+                    `Importación completada: ${result.importedCharacters} personaje(s), ${result.importedTeams} equipo(s), ${result.importedLightCones} cono(s) de luz.`
                 )
             } catch {
                 toast.error("Ocurrió un error al importar los datos")

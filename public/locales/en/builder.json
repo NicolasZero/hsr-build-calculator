@@ -1,6 +1,6 @@
 {
     "builder": {
-        "title": "Character Builder",
+        "title": "Builder",
         "description": "Configure base attributes, relics and buffs to calculate total performance.",
         "unsavedChanges": "Unsaved changes",
         "editing": "Editing"
@@ -20,7 +20,7 @@
         "new": "New",
         "load": "Load",
         "save": "Save",
-        "registered": "Registered",
+        "registered": "Saved",
         "saveNew": "Save as New",
         "newCharacter": "New Character",
         "saveLoading": "Saving...",

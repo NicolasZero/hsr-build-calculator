@@ -1,5 +1,6 @@
 import type { BuffType, Origen, Target, StatBuffDependent, ChartData } from "@/schema/buffData"
 
+// Todo los tipos de buffos para el funcionamiento del sistema
 export const buffType: BuffType[] = [
     "atkFlat",
     "hpFlat",
@@ -12,6 +13,8 @@ export const buffType: BuffType[] = [
     "dmgCrit",
     "propCrit",
     "dmg",
+    "elementalDmg",
+    "typeDamage",
     "vul",
     "penRes",
     "redDef",
@@ -23,6 +26,33 @@ export const buffType: BuffType[] = [
     "merrymake",
 ]
 
+export const breakBuffTypes: BuffType[] = [
+    "breakDamage",
+    "superBreakDamage",
+    "breakEffect",
+]
+
+export const damageBuffTypes: BuffType[] = [
+    "dmg",
+    "elementalDmg",
+    "typeDamage",
+]
+
+export const buffTypeOptions: (BuffType | "break" | "damage")[] = buffType
+    .filter((type) =>
+        !type.endsWith("Percent") &&
+        type !== "superBreakDamage" &&
+        type !== "breakEffect" &&
+        type !== "elementalDmg" &&
+        type !== "typeDamage"
+    )
+    .map((type) => {
+        if (type === "breakDamage") return "break"
+        if (type === "dmg") return "damage"
+        return type
+    })
+
+// Buffos visibles por defecto en la grafica
 export const visibleBuff: BuffType[] = [
     "atkFlat",
     "hpFlat",

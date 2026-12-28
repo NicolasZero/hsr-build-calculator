@@ -2,8 +2,11 @@ import { Suspense, useState, lazy } from "react"
 import NewBuffModal from "./buffsTable/buffModal"
 import ConfirmModal from "@/components/characterBuilder/buffsTable/deleteBuff"
 import { buffOrigin, buffTarget, buffType, statBuffDependiente } from "@/const/buffType"
+import { attackType } from "@/const/battleData"
+import { ELEMENTS } from "@/const/element"
 import { TEAM_SIZE } from "@/const/team"
 import type { BuffData, StatBuffDependent } from "@/schema/buffData"
+import type { AttackType, Element } from "@/schema/statsData"
 import { useCharacter } from "@/contexts/teamContext"
 
 const BuffsDataTable = lazy(() =>
@@ -26,7 +29,9 @@ function isDuplicate(existing: BuffData, candidate: BuffData) {
         existing.targetStat === candidate.targetStat &&
         existing.umbralStat === candidate.umbralStat &&
         existing.valorMaximo === candidate.valorMaximo &&
-        existing.targetSlot === candidate.targetSlot
+        existing.targetSlot === candidate.targetSlot &&
+        existing.element === candidate.element &&
+        existing.attackType === candidate.attackType
     )
 }
 
@@ -71,6 +76,8 @@ export default function BuffsSelector({ className }: { className?: string }) {
         const objetivo = formData.get("objetivo")
         const targetStatValue = formData.get("targetStat")
         const statusValue = formData.get("status")
+        const elementValue = formData.get("element")
+        const attackTypeValue = formData.get("attackType")
 
         if (typeof rawValue !== "string" || rawValue.trim() === "" || !Number.isFinite(valor)) {
             setError("Ingresa un valor numérico válido")
@@ -83,6 +90,22 @@ export default function BuffsSelector({ className }: { className?: string }) {
         if (statusValue !== "true" && statusValue !== "false") {
             setError("El estado del buff no es válido")
             return
+        }
+        let element: Element | undefined
+        if (buff === "elementalDmg") {
+            if (!isOption(ELEMENTS, elementValue)) {
+                setError("Selecciona un elemento válido para el buff")
+                return
+            }
+            element = elementValue
+        }
+        let buffAttackType: AttackType | undefined
+        if (buff === "typeDamage") {
+            if (!isOption(attackType, attackTypeValue)) {
+                setError("Selecciona un tipo de ataque válido para el buff")
+                return
+            }
+            buffAttackType = attackTypeValue
         }
         let targetStat: StatBuffDependent | undefined
         if (targetStatValue !== null) {
@@ -143,6 +166,8 @@ export default function BuffsSelector({ className }: { className?: string }) {
             ...(umbralStat !== undefined ? { umbralStat } : {}),
             ...(valorMaximo !== undefined ? { valorMaximo } : {}),
             ...(targetSlot !== undefined ? { targetSlot } : {}),
+            ...(element !== undefined ? { element } : {}),
+            ...(buffAttackType !== undefined ? { attackType: buffAttackType } : {}),
         }
 
         const duplicate = buffs.some(

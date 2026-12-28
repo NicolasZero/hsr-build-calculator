@@ -72,7 +72,17 @@ export default function TeamStatsChart({ teamMembers, contributions }: TeamStats
                 ...Object.fromEntries(
                     teamMembers.map((member) => [
                         memberKey(member.id),
-                        contributions[member.id]?.[key] ?? 0,
+                        key === "dmg"
+                            ? (contributions[member.id]?.dmg ?? 0) +
+                                Object.values(contributions[member.id]?.elementalDmg ?? {}).reduce(
+                                    (sum, value) => sum + value,
+                                    0
+                                ) +
+                                Object.values(contributions[member.id]?.typeDamage ?? {}).reduce(
+                                    (sum, value) => sum + value,
+                                    0
+                                )
+                            : contributions[member.id]?.[key] ?? 0,
                     ])
                 ),
             })),

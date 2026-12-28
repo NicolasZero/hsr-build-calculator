@@ -3,44 +3,53 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const releases = [
     {
-        version: "0.6.0",
+        version: "0.7",
         changes: [
             "Se agregó la lista de cambios y novedades",
-            "Se agregó el cálculo de Ultra Ruptura al apartado de daño",
-            "Se agregó la carga de personajes y equipos desde el calculador",
-            "Se agregó el apartado de configuraciones",
-            "Se agregó la exportación e importación de personajes y equipos",
-            "Se modificó el apartado de cálculo de daño para hacerlo más completo"
+            "Se cambio el selector de personajes del módulo de daño",
+            "Se agregaron más opciones al módulo de daño",
+            "Se modifico el selector de buffos en el modulo de creacion de personajes"
         ],
     },
     {
-        version: "0.5.0",
+        version: "0.6",
         changes: [
-            "Se agregó un apartado de configuraciones",
+            "Se agregó el cálculo de Exultacion al módulo de daño",
+            "Se agregó el cálculo de Ultra Ruptura al módulo de daño",
+            "Se agregó la carga de personajes y equipos desde el calculador",
+            "Se agregó el módulo de configuraciones",
+            "Se agregó la exportación e importación de personajes y equipos",
+            "Se modificó el módulo de cálculo de daño para hacerlo más completo"
+        ],
+    },
+    {
+        version: "0.5",
+        changes: [
+            "Se agregó un módulo de configuraciones",
             "Se hicieron cambios en el diseño de la aplicación (color y estilos)",
             "Se agregó el módulo para calcular la velocidad",
         ],
     },
     {
-        version: "0.4.0",
+        version: "0.4",
         changes: [
-            "Se agregó un apartado para calcular el daño que hace un personaje",
-            "Se agregaron pequeños detalles estéticos en los otros apartados",
-            "Se modificó el área de buffs del apartado de registro de personaje para agregar más tipos de buffs (Exultación y ruptura)",
+            "Se agregó un módulo para calcular el daño que hace un personaje",
+            "Se agregaron pequeños detalles estéticos en los otros módulos",
+            "Se modificó el área de buffs del módulo de registro de personaje para agregar más tipos de buffs (Exultación y ruptura)",
             "Se agregó un filtro a las gráficas de estadísticas",
         ],
     },
     {
-        version: "0.3.0",
+        version: "0.3",
         changes: [
-            "Se agregó un nuevo apartado para crear equipos usando los personajes registrados",
+            "Se agregó un nuevo módulo para crear equipos usando los personajes registrados",
             "Se agregó una gráfica que calcula los buffs que recibe un personaje de sus compañeros de equipo",
-            "Se modificó el apartado de registrar personaje para agregar buffs dinámicos (escalables)",
-            "Se agregó un apartado para ver todos los personajes registrados",
+            "Se modificó el módulo de registrar personaje para agregar buffs dinámicos (escalables)",
+            "Se agregó un módulo para ver todos los personajes registrados",
         ],
     },
     {
-        version: "0.2.0",
+        version: "0.2",
         changes: [
             "Se cambió el formulario para que el registro de personajes sea individual",
             "Almacenamiento local agregado. Ahora los personajes registrados no se pierden al refrescar la pagina o cerrar la aplicación",
@@ -48,7 +57,7 @@ const releases = [
         ],
     },
     {
-        version: "0.1.0",
+        version: "0.1",
         changes: [
             "Se creó un formulario para registrar equipos y especificar los personajes",
             "Se agregó el área para especificar los datos base",

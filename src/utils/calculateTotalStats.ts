@@ -2,6 +2,9 @@ import { valueByMainStat } from "@/const/relicStats"
 import type { BuffData, StatBuffDependent, TotalStatsValues } from "@/schema/buffData"
 import type { Character } from "@/schema/character"
 import type { RelicData } from "@/schema/relicData"
+import type { AttackType, Element } from "@/schema/statsData"
+import { attackType } from "@/const/battleData"
+import { ELEMENTS } from "@/const/element"
 
 // Define todas las estadísticas que el sistema puede calcular.
 // Las estadísticas "Flat" son valores fijos, mientras que las que
@@ -18,6 +21,8 @@ export interface Stats {
     hpPercent: number
     spdPercent: number
     dmg: number
+    elementalDmg: Record<Element, number>
+    typeDamage: Record<AttackType, number>
     breakEffect: number
     breakDamage: number
     superBreakDamage: number
@@ -29,7 +34,9 @@ export interface Stats {
     merrymake: number
 }
 
-const statsMap: Partial<Record<string, keyof Stats>> = {
+type ScalarStatKey = Exclude<keyof Stats, "elementalDmg" | "typeDamage">
+
+const statsMap: Partial<Record<string, ScalarStatKey>> = {
     atkPercent: "atkPercent",
     defPercent: "defPercent",
     hpPercent: "hpPercent",
@@ -67,6 +74,8 @@ const emptyStats = (): Stats => ({
     propCrit: 0,
     dmgCrit: 0,
     dmg: 0,
+    elementalDmg: Object.fromEntries(ELEMENTS.map((element) => [element, 0])) as Record<Element, number>,
+    typeDamage: Object.fromEntries(attackType.map((type) => [type, 0])) as Record<AttackType, number>,
     breakEffect: 0,
     breakDamage: 0,
     superBreakDamage: 0,
@@ -78,12 +87,24 @@ const emptyStats = (): Stats => ({
     merrymake: 0,
 })
 
+const addBuffValue = (stats: Stats, buff: BuffData, value: number) => {
+    if (buff.buff === "elementalDmg") {
+        if (buff.element) stats.elementalDmg[buff.element] += value
+        return
+    }
+    if (buff.buff === "typeDamage") {
+        if (buff.attackType) stats.typeDamage[buff.attackType] += value
+        return
+    }
+    const key = statsMap[buff.buff]
+    if (key) stats[key] += value
+}
+
 // suma buffs directos (ignora los que dependen de otras stats)
 const addDirectBuffStats = (stats: Stats, buffs: BuffData[]) => {
     for (const buff of buffs) {
         if (buff.targetStat) continue
-        const key = statsMap[buff.buff]
-        if (key) stats[key] += Number(buff.valor) || 0
+        addBuffValue(stats, buff, Number(buff.valor) || 0)
     }
 }
 
@@ -164,6 +185,8 @@ const calculateFase1StatsFromActiveBuffs = (
         propCrit: 5 + relicSubStats.propCrit + relicMainStats.propCrit + fase1BuffStats.propCrit,
         dmgCrit: 50 + relicSubStats.dmgCrit + relicMainStats.dmgCrit + fase1BuffStats.dmgCrit,
         dmg: relicMainStats.dmg + fase1BuffStats.dmg,
+        elementalDmg: fase1BuffStats.elementalDmg,
+        typeDamage: fase1BuffStats.typeDamage,
         breakEffect: relicMainStats.breakEffect + relicSubStats.breakEffect + fase1BuffStats.breakEffect,
         breakDamage: fase1BuffStats.breakDamage,
         superBreakDamage: fase1BuffStats.superBreakDamage,
@@ -285,10 +308,7 @@ export function calculateTotalStats(
         const statValue = getStatFromFase1(fase1Stats, buff.targetStat, base)
 
         const transferValue = calculateBuffValue(buff, statValue)
-        const key = statsMap[buff.buff]
-        if (key) {
-            fase2BuffStats[key] += transferValue
-        }
+        addBuffValue(fase2BuffStats, buff, transferValue)
     }
 
     // 2. Buffs escalables provenientes de otros personajes del equipo
@@ -307,10 +327,7 @@ export function calculateTotalStats(
         )
 
         const transferValue = calculateBuffValue(buff, statValue)
-        const key = statsMap[buff.buff]
-        if (key) {
-            fase2BuffStats[key] += transferValue
-        }
+        addBuffValue(fase2BuffStats, buff, transferValue)
     }
 
     // Total final combinando Fase 1 y Fase 2
@@ -322,6 +339,18 @@ export function calculateTotalStats(
         propCrit: fase1Stats.propCrit + fase2BuffStats.propCrit,
         dmgCrit: fase1Stats.dmgCrit + fase2BuffStats.dmgCrit,
         dmg: fase1Stats.dmg + fase2BuffStats.dmg,
+        elementalDmg: Object.fromEntries(
+            ELEMENTS.map((element) => [
+                element,
+                fase1Stats.elementalDmg[element] + fase2BuffStats.elementalDmg[element],
+            ])
+        ) as Record<Element, number>,
+        typeDamage: Object.fromEntries(
+            attackType.map((attack) => [
+                attack,
+                fase1Stats.typeDamage[attack] + fase2BuffStats.typeDamage[attack],
+            ])
+        ) as Record<AttackType, number>,
         breakEffect: fase1Stats.breakEffect + fase2BuffStats.breakEffect,
         breakDamage: fase1Stats.breakDamage + fase2BuffStats.breakDamage,
         superBreakDamage: fase1Stats.superBreakDamage + fase2BuffStats.superBreakDamage,

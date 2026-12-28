@@ -1,3 +1,5 @@
+import type { AttackType, Element } from "@/schema/statsData"
+
 export interface BuffData {
     id: string
     valor: string // El valor puede ser un número o un número %
@@ -10,6 +12,8 @@ export interface BuffData {
     umbralStat?: number // La estadistica solo escala por encima de este valor
     valorMaximo?: number // Tope para el valor calculado de un buff escalable
     targetSlot?: number // Posición del equipo afectada cuando el objetivo es "targetCharacter"
+    element?: Element
+    attackType?: AttackType
 }
 
 export type BuffType =
@@ -24,6 +28,8 @@ export type BuffType =
     "propCrit" |
     "dmgCrit" |
     "dmg" |
+    "elementalDmg" |
+    "typeDamage" |
     "breakEffect" |
     "breakDamage" |
     "superBreakDamage" |
@@ -35,8 +41,7 @@ export type BuffType =
     "originalDmg" |
     "merrymake"
 
-// Define la estructura de las estadísticas finales.
-// Todas las propiedades contienen números.
+// Estadísticas finales: valores escalares y bonos indexados por elemento/tipo de ataque.
 export interface TotalStatsValues {
     atkPercent: number
     hpPercent: number
@@ -45,6 +50,8 @@ export interface TotalStatsValues {
     dmgCrit: number
     propCrit: number
     dmg: number
+    elementalDmg: Record<Element, number>
+    typeDamage: Record<AttackType, number>
     breakEffect: number
     breakDamage: number
     superBreakDamage: number

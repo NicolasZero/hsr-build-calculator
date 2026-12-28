@@ -1,7 +1,8 @@
 import type { SavedCharacterBuild } from "@/lib/indexedDB"
 import { Button } from "@/components/ui/button"
-import { TrashIcon } from "@phosphor-icons/react"
+import { TrashIcon, ArrowClockwiseIcon, PlusIcon } from "@phosphor-icons/react"
 import CharacterPortrait from "@/components/general/characterPortrait"
+import { ElementsIcon } from "@/utils/elementsIcon"
 
 interface Props {
     selectedBuild: SavedCharacterBuild | null
@@ -27,12 +28,13 @@ export default function TeamCharacterCard({
 
             <section className="flex-1 h-full flex flex-col justify-between">
                 {isEditing && (
-                    <span className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary w-fit rounded-full">
-                        <span className="w-2 h-2 bg-primary animate-pulse rounded-full" />
+                    <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-0.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
+                            <span className="w-2 h-2 bg-amber-500 animate-pulse rounded-full" />
                         En edición
                     </span>
                 )}
                 <div className="mb-2 flex items-center gap-2">
+                    { selectedBuild && <ElementsIcon element={selectedBuild?.character.element} />}
                     <p className="truncate text-xl font-medium">
                         {characterName ? `${characterName.length > 15 ? characterName.slice(0, 15) + "..." : characterName}` : "Personaje"}
                     </p>
@@ -50,8 +52,10 @@ export default function TeamCharacterCard({
                 )}
 
                 <div className="flex gap-2 mt-1">
-                    <Button type="button" onClick={() => openCharacterModal(id)}>
-                        {selectedBuild ? "Cambiar" : "Agregar"}
+                    <Button type="button" title={selectedBuild ? "Cambiar": "Agregar"} onClick={() => openCharacterModal(id)}>
+
+                        {selectedBuild ?
+                        <ArrowClockwiseIcon /> : <PlusIcon/> }
                     </Button>
 
                     {selectedBuild && (

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ImageUploader } from '@/components/general/imageUploader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ELEMENTS } from "@/const/element";
+import { MoreInfo } from "@/components/general/moreInfo"
 
 
 export default function BaseStats() {
@@ -71,10 +72,11 @@ export default function BaseStats() {
                     <Input name="spd" value={character.spd} type="number" placeholder={t('buffs.types.spdFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
                 </label>
 
-                <label className="text-sm">
-                    <span>{t('baseStats.maxEnergy')}</span>
-                    <Input name="maxEnergy" value={character.maxEnergy} type="number" placeholder={t('baseStats.maxEnergy')} min={0} onChange={(e) => editCharacter(e.target)} />
-                </label>
+                <div>
+                    <label htmlFor="maxEnergy" className="text-sm">{t('baseStats.maxEnergy')}</label>
+                    <MoreInfo title="Nota" description="Para personajes que no usan energía colocar 0" />
+                    <Input id="maxEnergy" name="maxEnergy" value={character.maxEnergy} type="number" placeholder={t('baseStats.maxEnergy')} min={0} onChange={(e) => editCharacter(e.target)} />
+                </div>
 
                 <label className="text-sm">
                     <span>{t(`baseStats.level`)}</span>

@@ -5,6 +5,7 @@ import { XIcon, ImageIcon } from "@phosphor-icons/react";
 import PreviewImage from "@/components/general/previewImg"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
 import { toast } from "sonner"
+import {cn} from "@/lib/utils"
 
 interface ImageUploaderProps {
     name: string;
@@ -46,10 +47,10 @@ export function ImageUploader(
 
     const [openModal, setOpenModal] = useState(false)
     return (
-        <figure className={className}>
+        <figure className={cn("h-48", className)}>
             {!selectedImage ? (
                 <label
-                    className="flex flex-col items-center justify-center w-full sm:h-48 h-36 border-2 border-dashed cursor-pointer bg-muted/50 hover:bg-muted transition-colors"
+                    className="flex flex-col items-center justify-center w-full h-full border-2 border-dashed cursor-pointer bg-muted/50 hover:bg-muted transition-colors"
                 >
                     <div className="flex flex-col items-center justify-center pt-5 pb-6">
                         <ImageIcon className="w-8 h-8 mb-2 text-muted-foreground" />
@@ -65,17 +66,16 @@ export function ImageUploader(
                 </label>
             ) : (
                 // preview de la imagen
-                <div className="relative mt-2">
+                <div className="relative">
                     <PreviewImage
                         open={openModal}
                         onOpenChange={setOpenModal}
                         image={selectedImage}
                     />
-
                     <img
                         src={selectedImage}
                         alt="Preview"
-                        className="w-full sm:h-48 h-36 object-cover border"
+                        className={cn("w-full h-48 object-cover border", className)}
                         onClick={() => setOpenModal(true)}
                     />
                     <Button

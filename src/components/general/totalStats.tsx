@@ -8,7 +8,7 @@ import { MoreInfo } from "@/components/general/moreInfo"
 const StatsChart = lazy(() => import("@/components/general/statsChart"))
 
 interface StatItemConfig {
-    buff: keyof TotalStatsValues
+    buff: Exclude<keyof TotalStatsValues, "elementalDmg" | "typeDamage">
     hasBaseKey?: 'hp' | 'atk' | 'def' | 'spd'
 }
 
@@ -37,6 +37,10 @@ interface TotalStatsProps {
 export default function TotalStats({ total, character }: TotalStatsProps) {
     const [visibleStats, setVisibleStats] = useState(true)
     const { t } = useTranslation("stats")
+    const totalDamage =
+        total.dmg +
+        Object.values(total.elementalDmg).reduce((sum, value) => sum + value, 0) +
+        Object.values(total.typeDamage).reduce((sum, value) => sum + value, 0)
 
     const chartData: { buff: BuffType; valor: number }[] = [
         { buff: "hpPercent", valor: total.hpPercent },
@@ -45,7 +49,7 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
         { buff: "spdPercent", valor: total.spdPercent },
         { buff: "propCrit", valor: total.propCrit },
         { buff: "dmgCrit", valor: total.dmgCrit },
-        { buff: "dmg", valor: total.dmg },
+        { buff: "dmg", valor: totalDamage },
         { buff: "redDef", valor: total.redDef },
         { buff: "vul", valor: total.vul },
         { buff: "penRes", valor: total.penRes },
@@ -60,9 +64,9 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
             <Button onClick={() => setVisibleStats(!visibleStats)}>
                 {visibleStats ? "Ocultar estadisticas" : "Mostrar estadisticas"}
             </Button>
-            <section className={'flex flex-col md:flex-row gap-4'}>
+            <section className="flex flex-col md:flex-row gap-4">
 
-                <ul className={`shrink-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 justify-around gap-3 bg-muted/50 p-4 text-nowrap ${visibleStats ? "" : "hidden"}`}>
+                <ul className={`shrink-0 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 justify-around gap-3 bg-muted/50 p-4 text-nowrap desvanecer ${visibleStats ? "" : "hidden"}`}>
                     {STATS_ITEMS.map((item) => {
                         const bonusVal: number = total[item.buff] ?? 0
 
@@ -71,31 +75,38 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
                             const calculatedFinal = (baseVal * (1 + bonusVal / 100)).toFixed(0)
 
                             return (
-                                // <TooltipComponent key={item.buff} content={item.tooltip}>
                                 <li key={item.buff}>
                                     {t(`buffs.types.${item.buff}`)}: {calculatedFinal}{" "}
                                     <span className="text-xs text-primary">
                                         ({bonusVal.toFixed(1)}%)
                                     </span>
-                                    <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)}
-                                    />
+                                    <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
                                 </li>
-                                // </TooltipComponent>
+                            )
+                        }
+
+                        if (item.buff === "dmg") {
+                            const allDamage = totalDamage - total.dmg
+
+                            return (
+                                <li key={item.buff}>{t(`buffs.types.${item.buff}`)}: {bonusVal}% + {" "}
+                                    <span className="text-xs text-primary">
+                                        ({allDamage.toFixed(1)}%)
+                                    </span>
+                                    <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
+                                </li>
                             )
                         }
 
                         return (
-                            // <TooltipComponent key={item.buff} content={item.tooltip}>
                             <li key={item.buff}>{t(`buffs.types.${item.buff}`)}: {bonusVal}%
-                                <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)}
-                                />
+                                <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
                             </li>
-                            // </TooltipComponent>
                         )
                     })}
                 </ul>
 
-                <div className="w-full overflow-auto border">
+                <div className="w-full overflow-x-auto overflow-y-clip border">
                     <Suspense fallback={<div>Cargando gráfico...</div>}>
                         <StatsChart data={chartData} />
                     </Suspense>

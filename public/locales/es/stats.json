@@ -12,6 +12,8 @@
             "propCrit": "Prop.Crit",
             "dmgCrit": "Dñ.Crit",
             "dmg": "Daño",
+            "elementalDmg": "Daño Elemental",
+            "typeDamage": "Daño por tipo",
             "breakEffect": "Efect.Rupt",
             "breakDamage": "Dñ.Rupt",
             "superBreakDamage": "Dñ.UltraRupt",
@@ -21,8 +23,21 @@
             "penRes": "PEN RES",
             "redRes": "RED RES",
             "originalDmg": "Dñ.Original",
-            "merrymake": "Dñ.Exultación",
+            "merrymake": "Dñ Exultación",
             "energyRegeneration": "Rec.Energía"
+        },
+        "descriptions": {
+            "dmg": "Aumenta el daño de todos los elementos y tipos de ataque.",
+            "elementalDmg": "Aumenta el daño del elemento seleccionado.",
+            "typeDamage": "Aumenta el daño del tipo de ataque seleccionado."
+        },
+        "categories": {
+            "break": "Ruptura",
+            "damage": "Daño"
+        },
+        "valueType": {
+            "flat": "Plano",
+            "percent": "Porcentual"
         },
         "fullName": {
             "atkFlat": "Ataque",
@@ -35,17 +50,17 @@
             "spdPercent": "Velocidad %",
             "propCrit": "Probabilidad Critica",
             "dmgCrit": "Daño Critico",
-            "dmg": "Daño",
-            "breakEffect": "Efecto Ruptura",
-            "breakDamage": "Daño Ruptura",
-            "superBreakDamage": "Daño UltraRuptura",
+            "dmg": "Aumenta el daño de todos los elementos y tipos de ataque",
+            "breakEffect": "Efecto de Ruptura",
+            "breakDamage": "Daño de Ruptura",
+            "superBreakDamage": "Daño de UltraRuptura",
             "elation": "Exultación",
-            "redDef": "Ignorar Defensa",
-            "vul": "Vulnerabilidad",
+            "redDef": "Ignorar o Reducir Defensa",
+            "vul": "Vulnerabilidad (El enemigo recibe mas daño) ",
             "penRes": "Penetración de Resistencia",
             "redRes": "Reducción de Resistencia",
             "originalDmg": "Daño Original",
-            "merrymake": "Daño Exultación",
+            "merrymake": "Aumentar la gracia (El daño de Exultacion)",
             "energyRegeneration": "Recuperación de Energía"
         },
         "origins": {
@@ -104,7 +119,7 @@
             "basic": "Básico",
             "skill": "Habilida",
             "ultimate": "Definitica",
-            "followUp": "Ataque de Seguimiento"
+            "followUp": "Ataque Adicional"
         },
         "attackTarget": {
             "single": "Unico",

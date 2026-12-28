@@ -104,7 +104,7 @@ export default function TeamManagement() {
                     onClick={() => { setIsLoadOpen(true) }}
                 >
                     <FolderOpenIcon size={18} />
-                    Cargar equipo
+                    Cargar
                     {teams.length > 0 && (
                         <span className="ml-1 bg-primary/10 px-1.5 text-xs text-primary dark:bg-cyan-950">
                             {teams.length}
@@ -117,8 +117,8 @@ export default function TeamManagement() {
                         onClick={handleUpdate}
                         disabled={selectedCharacterIds.length === 0 || isSaving}
                     >
-                        <FloppyDiskIcon size={18} />
-                        {isSaving ? "Actualizando..." : "Actualizar equipo"}
+                        <FloppyDiskIcon weight="bold" size={18} />
+                        {isSaving ? "Actualizando..." : "Actualizar"}
                     </Button>
                 ) : (
                     <Button
@@ -126,8 +126,8 @@ export default function TeamManagement() {
                         onClick={() => { setIsSaveOpen(true) }}
                         disabled={selectedCharacterIds.length === 0}
                     >
-                        <FloppyDiskIcon size={18} />
-                        Guardar equipo
+                        <FloppyDiskIcon weight="bold" size={18} />
+                        Guardar
                     </Button>
                 )}
             </div>

@@ -9,6 +9,8 @@ export interface DamageCalculationInput {
     baseStat: number
     skillMultiplier: number
     damageBonus: number
+    elementalDamageBonus: number
+    typeDamageBonus: number
     originalDmg: number
     critRate: number
     critDamage: number
@@ -114,7 +116,9 @@ function calculateGeneralDamage(input: DamageCalculationInput): DamageCalculatio
     const originalDmgMultiplier = 1 + input.originalDmg * 0.01
 
     // DMG Boost Multiplier = (1 + DMG Boost)
-    const dmgBoostMultiplier = 1 + input.damageBonus * 0.01
+    const totalDamageBonus =
+        input.damageBonus + input.elementalDamageBonus + input.typeDamageBonus
+    const dmgBoostMultiplier = 1 + totalDamageBonus * 0.01
 
     const nonCritical =
         baseDamage *
@@ -267,7 +271,7 @@ export function calculateDamage(input: DamageCalculationInput): DamageCalculatio
     }
 }
 
-const statToTotalKey: Record<"atk" | "hp" | "def", keyof TotalStatsValues> = {
+const statToTotalKey: Record<"atk" | "hp" | "def", "atkPercent" | "hpPercent" | "defPercent"> = {
     atk: "atkPercent",
     hp: "hpPercent",
     def: "defPercent",

@@ -31,6 +31,9 @@ export function EnemyEditor({
     numberValue,
 }: EnemyEditorProps) {
     const imageUrl = useBlobUrl(enemy?.image)
+    const maxHP = enemy?.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
+    const hpPercent = Math.min(100, Math.max(0, ((enemy?.hp ?? maxHP) / maxHP) * 100))
+    const displayedHpPercent = Number(hpPercent.toFixed(2))
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,6 +61,20 @@ export function EnemyEditor({
                                         min="1"
                                         value={enemy.lvl}
                                         onChange={(event) => onUpdate("lvl", Math.max(1, numberValue(event.target.value)))}
+                                    />
+                                </DamageField>
+                                <DamageField label="Vida actual (%)">
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="any"
+                                        value={displayedHpPercent}
+                                        onChange={(event) => {
+                                            const percentage = Math.min(100, Math.max(0, numberValue(event.target.value)))
+                                            if (enemy.maxHP !== maxHP) onUpdate("maxHP", maxHP)
+                                            onUpdate("hp", maxHP * percentage / 100)
+                                        }}
                                     />
                                 </DamageField>
                                 <div className="sm:col-span-2">

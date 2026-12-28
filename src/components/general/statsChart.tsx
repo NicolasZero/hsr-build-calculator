@@ -50,7 +50,7 @@ function StatsChart({ data = chartData }: { data?: ChartData[] }) {
                     )
                 })}
             </div>
-            <ChartContainer config={chartConfig} className="min-h-75 min-w-125">
+            <ChartContainer config={chartConfig} className="md:max-h-screen min-w-125">
                 <BarChart accessibilityLayer data={visibleData}>
                     <CartesianGrid vertical={false} />
                     <XAxis

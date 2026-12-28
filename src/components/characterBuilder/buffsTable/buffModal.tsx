@@ -9,11 +9,69 @@ import { Switch } from "@/components/ui/switch"
 import {
     buffOrigin,
     buffTarget,
+    breakBuffTypes,
+    damageBuffTypes,
     buffType,
+    buffTypeOptions,
     statBuffDependiente,
 } from "@/const/buffType"
+import { attackType } from "@/const/battleData"
+import { ELEMENTS } from "@/const/element"
 import { TEAM_SIZE } from "@/const/team"
-import type { BuffData, Target } from "@/schema/buffData"
+import type { BuffData, BuffType, Origen, Target } from "@/schema/buffData"
+import type { AttackType, Element } from "@/schema/statsData"
+
+const percentBuffByFlat = {
+    atkFlat: "atkPercent",
+    hpFlat: "hpPercent",
+    spdFlat: "spdPercent",
+    defFlat: "defPercent",
+} as const
+
+const flatBuffByPercent = {
+    atkPercent: "atkFlat",
+    hpPercent: "hpFlat",
+    spdPercent: "spdFlat",
+    defPercent: "defFlat",
+} as const
+
+type FlatStatBuff = keyof typeof percentBuffByFlat
+
+function isFlatStatBuff(buff: BuffType | "break" | "damage"): buff is FlatStatBuff {
+    return buff in percentBuffByFlat
+}
+
+function isPercentStatBuff(buff: BuffType): buff is keyof typeof flatBuffByPercent {
+    return buff in flatBuffByPercent
+}
+
+function isBuffType(value: string): value is BuffType {
+    return buffType.some((buff) => buff === value)
+}
+
+function isBreakBuffType(value: string): value is BuffType {
+    return breakBuffTypes.some((buff) => buff === value)
+}
+
+function isDamageBuffType(value: string): value is BuffType {
+    return damageBuffTypes.some((buff) => buff === value)
+}
+
+function isElement(value: string): value is Element {
+    return ELEMENTS.some((element) => element === value)
+}
+
+function isAttackType(value: string): value is AttackType {
+    return attackType.some((type) => type === value)
+}
+
+function getBuffOption(buff: BuffType | undefined): BuffType | "break" | "damage" {
+    if (!buff) return buffTypeOptions[0]
+    if (breakBuffTypes.includes(buff)) return "break"
+    if (damageBuffTypes.includes(buff)) return "damage"
+    if (isPercentStatBuff(buff)) return flatBuffByPercent[buff]
+    return buff
+}
 
 function BuffStatusField({ status, onStatusChange }: { status: boolean; onStatusChange: (status: boolean) => void }) {
     return (
@@ -25,20 +83,61 @@ function BuffStatusField({ status, onStatusChange }: { status: boolean; onStatus
     )
 }
 
-interface BuffFormProps {
+export interface BuffFormProps {
     onSubmit: (e: React.SubmitEvent<HTMLFormElement>, type: "add" | "edit") => void
-    onCancel: () => void
+    onCancel?: () => void
     type: "add" | "edit"
     error: string
     buffToEdit?: BuffData
+    fixedOrigin?: Origen
+    showCancel?: boolean
+    submitLabel?: string
 }
 
-function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps) {
+export function BuffForm({
+    onSubmit,
+    onCancel,
+    type,
+    error,
+    buffToEdit,
+    fixedOrigin,
+    showCancel = true,
+    submitLabel,
+}: BuffFormProps) {
     const { t } = useTranslation("stats")
     const [dependiente, setDependiente] = useState(Boolean(buffToEdit?.targetStat))
     const [status, setStatus] = useState(buffToEdit?.status ?? true)
     const [objetivo, setObjetivo] = useState<Target>(buffToEdit?.objetivo ?? buffTarget[0])
     const [targetSlot, setTargetSlot] = useState(buffToEdit?.targetSlot ?? 1)
+    const [selectedBuff, setSelectedBuff] = useState<BuffType>(buffToEdit?.buff ?? buffType[0])
+    const [selectedBuffOption, setSelectedBuffOption] = useState<BuffType | "break" | "damage">(getBuffOption(buffToEdit?.buff))
+    const [selectedElement, setSelectedElement] = useState<Element>(buffToEdit?.element ?? ELEMENTS[0])
+    const [selectedAttackType, setSelectedAttackType] = useState<AttackType>(buffToEdit?.attackType ?? attackType[0])
+    const selectedValueIsPercent = !isFlatStatBuff(selectedBuffOption) || selectedBuff.endsWith("Percent")
+
+    const handleBuffOptionChange = (value: string) => {
+        if (value === "break") {
+            setSelectedBuffOption("break")
+            setSelectedBuff("breakDamage")
+            return
+        }
+        if (value === "damage") {
+            setSelectedBuffOption("damage")
+            setSelectedBuff("dmg")
+            return
+        }
+
+        if (!isBuffType(value)) return
+
+        setSelectedBuffOption(value)
+        setSelectedBuff(value)
+    }
+
+    const handleBuffValueTypeChange = (value: string) => {
+        if (!isFlatStatBuff(selectedBuffOption) || (value !== "flat" && value !== "percent")) return
+
+        setSelectedBuff(value === "percent" ? percentBuffByFlat[selectedBuffOption] : selectedBuffOption)
+    }
 
     return (
         <>
@@ -49,26 +148,156 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
                 className="grid grid-cols-1 md:grid-cols-2 gap-4 md:py-4"
             >
                 <input type="hidden" name="status" value={status ? "true" : "false"} />
-                <label className="text-xs">Valor (%):
-                    <Input step="any" inputMode="decimal" type="number" required name="valor" placeholder="Valor (ej: 10%)" defaultValue={buffToEdit?.valor} />
-                </label>
+                <input type="hidden" name="buff" value={selectedBuff} />
 
                 <label className="text-xs">Tipo de Buff:
-                    <Select name="buff" defaultValue={buffToEdit?.buff} required>
+                    <Select value={selectedBuffOption} onValueChange={handleBuffOptionChange} required>
                         <SelectTrigger className="w-full">
                             <SelectValue placeholder="Tipo de Buff" />
                         </SelectTrigger>
                         <SelectContent>
-                            {buffType.map((buffTypeOption) => (
+                            {buffTypeOptions.map((buffTypeOption) => (
                                 <SelectItem key={buffTypeOption} value={buffTypeOption}>
-                                    {t(`buffs.types.${buffTypeOption}`)}
+                                    {buffTypeOption === "break" || buffTypeOption === "damage"
+                                        ? t(`buffs.categories.${buffTypeOption}`)
+                                        : t(`buffs.types.${buffTypeOption}`)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </label>
 
-                <div className="border border-dashed rounded-md bg-secondary p-2 md:p-4 md:col-span-2 space-y-3">
+                {/* Stats Plano porcentual */}
+                {isFlatStatBuff(selectedBuffOption) && (
+                    <label className="text-xs">
+                        Tipo de valor:
+                        <Select
+                            value={selectedBuff.endsWith("Percent") ? "percent" : "flat"}
+                            onValueChange={handleBuffValueTypeChange}
+                        >
+                            <SelectTrigger className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="flat">{t("buffs.valueType.flat")}</SelectItem>
+                                <SelectItem value="percent">{t("buffs.valueType.percent")}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+
+                {/* Tipo de ruptura */}
+                {selectedBuffOption === "break" && (
+                    <label className="text-xs">
+                        Tipo de Ruptura:
+                        <Select
+                            value={selectedBuff}
+                            onValueChange={(value) => {
+                                if (isBreakBuffType(value)) {
+                                    setSelectedBuff(value)
+                                }
+                            }}
+                        >
+                            <SelectTrigger className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {breakBuffTypes.map((buff) => (
+                                    <SelectItem key={buff} value={buff}>
+                                        {t(`buffs.types.${buff}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+
+                {selectedBuffOption === "damage" && (
+                    <label className="text-xs">
+                        Tipo de daño:
+                        <Select
+                            value={selectedBuff}
+                            onValueChange={(value) => {
+                                if (isDamageBuffType(value)) setSelectedBuff(value)
+                            }}
+                            required
+                        >
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {damageBuffTypes.map((buff) => (
+                                    <SelectItem key={buff} value={buff}>
+                                        {t(`buffs.types.${buff}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+                {(selectedBuff === "dmg" || selectedBuff === "elementalDmg" || selectedBuff === "typeDamage") && (
+                    <p className="text-xs text-muted-foreground md:col-span-2">
+                        {t(`buffs.descriptions.${selectedBuff}`)}
+                    </p>
+                )}
+
+                {selectedBuff === "elementalDmg" && (
+                    <label className="text-xs">
+                        Elemento:
+                        <Select
+                            name="element"
+                            value={selectedElement}
+                            onValueChange={(value) => {
+                                if (isElement(value)) setSelectedElement(value)
+                            }}
+                            required
+                        >
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {ELEMENTS.map((element) => (
+                                    <SelectItem key={element} value={element}>
+                                        {t(`elements.${element}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+
+                {selectedBuff === "typeDamage" && (
+                    <label className="text-xs">
+                        Tipo de ataque:
+                        <Select
+                            name="attackType"
+                            value={selectedAttackType}
+                            onValueChange={(value) => {
+                                if (isAttackType(value)) setSelectedAttackType(value)
+                            }}
+                            required
+                        >
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {attackType.map((attack) => (
+                                    <SelectItem key={attack} value={attack}>
+                                        {t(`battle.attackType.${attack}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+
+                <label className="text-xs">Valor:
+                    <Input
+                        step="any"
+                        inputMode="decimal"
+                        type="number"
+                        required
+                        name="valor"
+                        placeholder={`Valor (ej: 10${selectedValueIsPercent ? "%" : ""})`}
+                        defaultValue={buffToEdit?.valor}
+                    />
+                </label>
+
+                <div className="border border-dashed rounded-md bg-secondary p-2 md:p-4 md:col-span-2 space-y-4">
                     <label className="flex flex-col sm:flex-row gap-2 items-center justify-between cursor-pointer">
                         <span className="text-sm font-medium">¿El buff depende de alguna stat del personaje?</span>
                         <Switch checked={dependiente} onCheckedChange={setDependiente} />
@@ -76,6 +305,9 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
 
                     {dependiente && (
                         <>
+                            <p className="text-xs text-muted-foreground italic">
+                                Para conversión 1 a 1, por ejemplo, cada 1 de vel es igual 1 de exultacion. El campo "Valor" debe de ser 100%
+                            </p>
                             <label className="text-xs flex flex-col gap-1">
                                 <span>¿Con qué estadística escala el buff?:</span>
                                 <Select name="targetStat" defaultValue={buffToEdit?.targetStat || statBuffDependiente[0]}>
@@ -91,12 +323,12 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
                                     </SelectContent>
                                 </Select>
                             </label>
-                            {/* <p className="text-xs text-primary">
-                                Ej: Con 2000 ATQ y el buff escala con "ATQ de este personaje", el valor es "10" y el Buff es "ATQ" el buff aportará 200 de ATQ.
-                            </p> */}
 
                             <label className="text-xs flex flex-col gap-1">
-                                <span>A partir de qué valor de la stat (opcional):</span>
+                                <span>A partir de que cantidad de stat (opcional):</span>
+                                <span className="text-xs text-primary italic">
+                                    El porcentaje configurado se calcula solo sobre la estadística que supere este valor.
+                                </span>
                                 <Input
                                     type="number"
                                     min="0"
@@ -108,12 +340,12 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
                                 />
                             </label>
 
-                            <p className="text-xs mt-1 text-primary">
-                                El porcentaje configurado se calcula solo sobre la parte de la estadística que supere este valor.
-                            </p>
 
                             <label className="text-xs flex flex-col gap-1">
                                 <span>Valor máximo del buff (opcional):</span>
+                                <span className="text-xs text-primary italic">
+                                    El valor máximo del tipo de buff. Vacío para sin limite.
+                                </span>
                                 <Input
                                     type="number"
                                     min="0"
@@ -124,28 +356,28 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
                                     defaultValue={buffToEdit?.valorMaximo}
                                 />
                             </label>
-
-                            <p className="text-xs mt-1 text-primary">
-                                Dejar vacío para que no tenga limite
-                            </p>
                         </>
                     )}
                 </div>
 
-                <label className="text-xs">Origen del Buff:
-                    <Select name="origen" defaultValue={buffToEdit?.origen} required>
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Origen del Buff" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {buffOrigin.map((origin) => (
-                                <SelectItem key={origin} value={origin}>
-                                    {t(`buffs.origins.${origin}`)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </label>
+                {fixedOrigin ? (
+                    <input type="hidden" name="origen" value={fixedOrigin} />
+                ) : (
+                    <label className="text-xs">Origen del Buff:
+                        <Select name="origen" defaultValue={buffToEdit?.origen} required>
+                            <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Origen del Buff" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {buffOrigin.map((origin) => (
+                                    <SelectItem key={origin} value={origin}>
+                                        {t(`buffs.origins.${origin}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
 
                 <label className="text-xs">Objetivo del Buff:
                     <Select name="objetivo" value={objetivo} onValueChange={(value) => setObjetivo(value as Target)} required>
@@ -190,8 +422,10 @@ function BuffForm({ onSubmit, onCancel, type, error, buffToEdit }: BuffFormProps
                 )}
 
                 <div className="flex justify-end gap-2 md:col-span-2">
-                    <Button variant="outline" type="button" onClick={onCancel}>Cancelar</Button>
-                    <Button type="submit">{type === "add" ? "Registrar" : "Editar"}</Button>
+                    {showCancel && (
+                        <Button variant="outline" type="button" onClick={onCancel}>Cancelar</Button>
+                    )}
+                    <Button type="submit">{submitLabel ?? (type === "add" ? "Registrar" : "Editar")}</Button>
                 </div>
             </form>
         </>

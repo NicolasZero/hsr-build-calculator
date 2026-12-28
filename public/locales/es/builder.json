@@ -1,6 +1,6 @@
 {
     "builder": {
-        "title": "Constructor de Personajes",
+        "title": "Constructor",
         "description": "Configura los atributos base, artefactos y mejoras para calcular el rendimiento total.",
         "unsavedChanges": "Cambios sin guardar",
         "editing": "Editando"
@@ -21,7 +21,7 @@
         "newCharacter": "Nuevo Personaje",
         "load": "Cargar",
         "save": "Guardar",
-        "registered": "Registrados",
+        "registered": "Guardados",
         "saveNew": "Guardar Como Nuevo",
         "saveLoading": "Guardando...",
         "loadLoading": "Cargando...",

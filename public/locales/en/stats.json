@@ -12,6 +12,8 @@
             "propCrit": "CRIT Rate",
             "dmgCrit": "CRIT DMG",
             "dmg": "DMG",
+            "elementalDmg": "Elemental DMG",
+            "typeDamage": "Attack Type DMG",
             "breakEffect": "Break Effect",
             "breakDamage": "Break DMG",
             "superBreakDamage": "Super Break DMG",
@@ -23,6 +25,19 @@
             "originalDmg": "Original DMG",
             "merrymake": "Merrymake",
             "energyRegeneration": "Energy Regeneration"
+        },
+        "descriptions": {
+            "dmg": "Increases damage for all elements and attack types.",
+            "elementalDmg": "Increases damage for the selected element.",
+            "typeDamage": "Increases damage for the selected attack type."
+        },
+        "categories": {
+            "break": "Break",
+            "damage": "Damage"
+        },
+        "valueType": {
+            "flat": "Flat",
+            "percent": "Percent"
         },
         "origins": {
             "basic": "Basic Attack",

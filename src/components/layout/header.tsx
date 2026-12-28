@@ -2,7 +2,7 @@ import { ModeToggle } from "@/components/layout/mode-toggle";
 import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router";
 import { ListIcon, XIcon, GearIcon, ShootingStarIcon } from "@phosphor-icons/react";
-import LanguageSelector from "@/components/layout/lenguageSelector";
+// import LanguageSelector from "@/components/layout/lenguageSelector";
 import { useTranslation } from 'react-i18next';
 import logo from '@/assets/ibuki_doro.png'
 import { Button } from "../ui/button";
@@ -42,6 +42,7 @@ export default function Header() {
     const publicLinks = [
         { name: t("header.builder"), path: "/" },
         { name: t("header.characters"), path: "/characters" },
+        { name: t("baseStats.lightCone", { ns: "builder" }), path: "/light-cones" },
         { name: t("header.teams"), path: "/teams" },
         { name: t("header.dmg"), path: "/dmg-calc" },
         { name: t("header.speed"), path: "/speed-calc" },
@@ -84,8 +85,8 @@ export default function Header() {
 
                 <div className="flex gap-1">
                     <NavLink to="/changelog">
-                        <Button className="bg-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-background" size="icon" type="button">
-                            <ShootingStarIcon size={24} />
+                        <Button size="icon" type="button">
+                            <ShootingStarIcon weight="bold" size={24} />
                         </Button>
                     </NavLink>
                     <NavLink to="/settings" className={({ isActive }) => isActive ? "text-primary" : ""}>
@@ -94,7 +95,7 @@ export default function Header() {
                         </Button>
                     </NavLink>
                     {/* Para el desarrollo, luego se puede comentar o borrar */}
-                    <LanguageSelector />
+                    {/* <LanguageSelector /> */}
                     <ModeToggle />
                 </div>
             </nav>

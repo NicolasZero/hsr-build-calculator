@@ -104,7 +104,7 @@ export default function TeamBuilderPage() {
                         className='text-muted-foreground hover:text-foreground'
                     >
                         <PlusIcon size={16} />
-                        <span>{t('buttons.newCharacter')}</span>
+                        <span>{t('buttons.new')}</span>
                     </Button>
                 </div>
             </header>

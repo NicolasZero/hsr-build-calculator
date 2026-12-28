@@ -1,6 +1,7 @@
 import type { Character } from "@/schema/character"
 import type { BuffData } from "@/schema/buffData"
 import type { RelicData } from "@/schema/relicData"
+import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
 
 export interface SavedCharacterBuild {
     id?: number;
@@ -35,10 +36,11 @@ export interface StoredTeam extends SavedTeam {
 }
 
 const DB_NAME = "teamBuilder"
-const DB_VERSION = 4
+const DB_VERSION = 5
 
 const CHARACTERS_STORE = "characters"
 const TEAMS_STORE = "teams"
+const LIGHT_CONES_STORE = "lightCones"
 
 let dbInstance: IDBDatabase | null = null
 let dbInitPromise: Promise<IDBDatabase> | null = null
@@ -106,6 +108,10 @@ export const initDB = (): Promise<IDBDatabase> => {
             const teamsStore = ensureStore(db, tx, TEAMS_STORE)
             ensureIndex(teamsStore, "name", "name")
             ensureIndex(teamsStore, "updatedAt", "updatedAt")
+
+            const lightConesStore = ensureStore(db, tx, LIGHT_CONES_STORE)
+            ensureIndex(lightConesStore, "name", "name")
+            ensureIndex(lightConesStore, "updatedAt", "updatedAt")
 
             // Índice antiguo sobre un array sin multiEntry: no permitía buscar por
             // personaje y solo ocupaba espacio.
@@ -331,6 +337,61 @@ export const eliminarEquipo = async (id: number): Promise<void> => {
     })
 }
 
+// ===== Conos de luz ===== //
+export const guardarConoLuz = async (lightCone: SavedLightCone): Promise<StoredLightCone> => {
+    return withStore(LIGHT_CONES_STORE, "readwrite", async (store) => {
+        const now = Date.now()
+        const existing = typeof lightCone.id === "number"
+            ? await requestToPromise<SavedLightCone | undefined>(store.get(lightCone.id))
+            : undefined
+
+        const record: SavedLightCone = {
+            ...(typeof lightCone.id === "number" ? { id: lightCone.id } : {}),
+            name: lightCone.name.trim(),
+            image: lightCone.image ?? null,
+            hp: lightCone.hp,
+            atk: lightCone.atk,
+            spd: lightCone.spd,
+            path: lightCone.path,
+            buffs: (lightCone.buffs ?? []).map((buff) => ({ ...buff })),
+            createdAt: existing?.createdAt ?? lightCone.createdAt ?? now,
+            updatedAt: now,
+        }
+
+        const key = await requestToPromise(store.put(record))
+        return {
+            ...record,
+            id: Number(key),
+            createdAt: record.createdAt ?? now,
+            updatedAt: record.updatedAt ?? now,
+        }
+    })
+}
+
+export const obtenerConosLuz = async (): Promise<StoredLightCone[]> => {
+    return withStore(LIGHT_CONES_STORE, "readonly", async (store) => {
+        const records = await requestToPromise<SavedLightCone[]>(store.getAll())
+        return records
+            .filter((record): record is SavedLightCone & { id: number } =>
+                typeof record.id === "number"
+            )
+            .map((record) => ({
+                ...record,
+                id: record.id,
+                image: record.image ?? null,
+                buffs: record.buffs ?? [],
+                createdAt: record.createdAt ?? record.updatedAt ?? 0,
+                updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+            }))
+    })
+}
+
+export const eliminarConoLuz = async (id: number): Promise<void> => {
+    return withStore(LIGHT_CONES_STORE, "readwrite", async (store) => {
+        await requestToPromise(store.delete(id))
+    })
+}
+
 
 // ===== Operaciones Globales (Limpiar, Exportar, Importar) ===== //
 
@@ -340,16 +401,18 @@ export interface DatabaseExportData {
     type: "full" | "character";
     characters: StoredCharacterBuild[];
     teams?: StoredTeam[];
+    lightCones?: StoredLightCone[];
 }
 
 /**
- * Limpia todos los registros de personajes y equipos en la base de datos.
+ * Limpia todos los registros de personajes, equipos y conos de luz.
  */
 export const limpiarBaseDeDatos = async (): Promise<void> => {
-    const tx = await openTransaction([CHARACTERS_STORE, TEAMS_STORE], "readwrite")
+    const tx = await openTransaction([CHARACTERS_STORE, TEAMS_STORE, LIGHT_CONES_STORE], "readwrite")
     const done = transactionDone(tx)
     tx.objectStore(CHARACTERS_STORE).clear()
     tx.objectStore(TEAMS_STORE).clear()
+    tx.objectStore(LIGHT_CONES_STORE).clear()
     await done
 }
 
@@ -359,12 +422,14 @@ export const limpiarBaseDeDatos = async (): Promise<void> => {
 export const exportarBaseDeDatosCompleta = async (): Promise<DatabaseExportData> => {
     const characters = await obtenerPersonajes()
     const teams = await obtenerEquipos()
+    const lightCones = await obtenerConosLuz()
     return {
         version: DB_VERSION,
         exportedAt: new Date().toISOString(),
         type: "full",
         characters,
         teams,
+        lightCones,
     }
 }
 
@@ -385,6 +450,7 @@ export const exportarPersonajePorId = async (id: number): Promise<DatabaseExport
 export interface ImportResult {
     importedCharacters: number;
     importedTeams: number;
+    importedLightCones: number;
 }
 
 /**
@@ -405,6 +471,7 @@ export const importarDatos = async (
 
     let importedCharacters = 0
     let importedTeams = 0
+    let importedLightCones = 0
 
     // Si reemplaza o fusiona, mapeamos ids de personajes para reasignar ids a los equipos
     const characterIdMap = new Map<number, number>()
@@ -441,8 +508,18 @@ export const importarDatos = async (
         }
     }
 
+    if (Array.isArray(data.lightCones) && data.lightCones.length > 0) {
+        for (const lightCone of data.lightCones) {
+            const lightConeToSave: SavedLightCone = { ...lightCone }
+            if (mode === "merge") delete lightConeToSave.id
+            await guardarConoLuz(lightConeToSave)
+            importedLightCones++
+        }
+    }
+
     return {
         importedCharacters,
         importedTeams,
+        importedLightCones,
     }
 }
