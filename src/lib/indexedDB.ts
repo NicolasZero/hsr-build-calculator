@@ -351,6 +351,7 @@ export const guardarConoLuz = async (lightCone: SavedLightCone): Promise<StoredL
             image: lightCone.image ?? null,
             hp: lightCone.hp,
             atk: lightCone.atk,
+            def: Number.isFinite(lightCone.def) ? lightCone.def : 0,
             spd: lightCone.spd,
             path: lightCone.path,
             buffs: (lightCone.buffs ?? []).map((buff) => ({ ...buff })),
@@ -379,6 +380,7 @@ export const obtenerConosLuz = async (): Promise<StoredLightCone[]> => {
                 ...record,
                 id: record.id,
                 image: record.image ?? null,
+                def: Number.isFinite(record.def) ? record.def : 0,
                 buffs: record.buffs ?? [],
                 createdAt: record.createdAt ?? record.updatedAt ?? 0,
                 updatedAt: record.updatedAt ?? record.createdAt ?? 0,
@@ -475,11 +477,32 @@ export const importarDatos = async (
 
     // Si reemplaza o fusiona, mapeamos ids de personajes para reasignar ids a los equipos
     const characterIdMap = new Map<number, number>()
+    const lightConeIdMap = new Map<number, number>()
+
+    if (Array.isArray(data.lightCones) && data.lightCones.length > 0) {
+        for (const lightCone of data.lightCones) {
+            const oldId = lightCone.id
+            const lightConeToSave: SavedLightCone = { ...lightCone }
+            if (mode === "merge") delete lightConeToSave.id
+            const saved = await guardarConoLuz(lightConeToSave)
+            if (typeof oldId === "number") {
+                lightConeIdMap.set(oldId, saved.id)
+            }
+            importedLightCones++
+        }
+    }
 
     for (const charBuild of data.characters) {
         const oldId = charBuild.id
+        const equippedLightConeId = charBuild.character.lightConeId
         const toSave: SavedCharacterBuild = {
             ...charBuild,
+            character: {
+                ...charBuild.character,
+                ...(typeof equippedLightConeId === "number" && lightConeIdMap.has(equippedLightConeId)
+                    ? { lightConeId: lightConeIdMap.get(equippedLightConeId) }
+                    : {}),
+            },
             ...(mode === "replace" ? { id: charBuild.id } : {}),
         }
         if (mode === "merge") {
@@ -505,15 +528,6 @@ export const importarDatos = async (
             }
             await guardarEquipo(teamToSave)
             importedTeams++
-        }
-    }
-
-    if (Array.isArray(data.lightCones) && data.lightCones.length > 0) {
-        for (const lightCone of data.lightCones) {
-            const lightConeToSave: SavedLightCone = { ...lightCone }
-            if (mode === "merge") delete lightConeToSave.id
-            await guardarConoLuz(lightConeToSave)
-            importedLightCones++
         }
     }
 

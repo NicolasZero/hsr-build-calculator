@@ -13,10 +13,13 @@ import {
     guardarPersonaje,
     initDB,
     obtenerEquipos,
+    obtenerConosLuz,
     obtenerPersonajes,
     obtenerPersonajePorId,
 } from "@/lib/indexedDB"
 import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
+import type { StoredLightCone } from "@/schema/lightCone"
+import { applyLightConeToBuild, getBuffsWithLightCone, getCharacterWithLightCone } from "@/lib/lightConeBuild"
 import { calculateFase1Stats, calculateTotalStats } from "@/utils/calculateTotalStats"
 import type { TotalStatsValues } from "@/schema/buffData"
 import type { TeamSnapshot } from "@/utils/calculateTotalStats"
@@ -100,6 +103,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     )
 
     const [savedCharacters, setSavedCharacters] = useState<StoredCharacterBuild[]>([])
+    const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
     const [teams, setTeams] = useState<StoredTeam[]>([])
     const [currentTeamCharacterIds, setCurrentTeamCharacterIds] = useState<TeamCharacterIds>(emptyTeam)
     const [activeTeam, setActiveTeam] = useState<StoredTeam | null>(null)
@@ -108,6 +112,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     const [error, setError] = useState<string | null>(null)
 
     const charactersRequest = useRef(0)
+    const lightConesRequest = useRef(0)
     const teamsRequest = useRef(0)
 
     const characterId = character.id ?? null
@@ -119,14 +124,16 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         const load = async () => {
             try {
                 await initDB()
-                const [characters, savedTeams] = await Promise.all([
+                const [characters, savedTeams, savedLightCones] = await Promise.all([
                     obtenerPersonajes(),
                     obtenerEquipos(),
+                    obtenerConosLuz(),
                 ])
                 if (cancelled) return
 
                 setSavedCharacters(characters)
                 setTeams(savedTeams)
+                setLightCones(savedLightCones)
                 setError(null)
             } catch (loadError) {
                 if (cancelled) return
@@ -156,6 +163,20 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             if (requestId !== charactersRequest.current) return
             console.error("Error al obtener personajes guardados:", refreshError)
             setError(errorMessage(refreshError, "No se pudieron cargar los personajes."))
+        }
+    }, [])
+
+    const refreshLightCones = useCallback(async () => {
+        const requestId = ++lightConesRequest.current
+        try {
+            const list = await obtenerConosLuz()
+            if (requestId !== lightConesRequest.current) return
+            setLightCones(list)
+            setError(null)
+        } catch (refreshError) {
+            if (requestId !== lightConesRequest.current) return
+            console.error("Error al obtener conos de luz guardados:", refreshError)
+            setError(errorMessage(refreshError, "No se pudieron cargar los conos de luz."))
         }
     }, [])
 
@@ -303,13 +324,20 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     )
 
     const characterStats = useMemo(() => {
-        const { total } = calculateTotalStats(character, buffs, relics, undefined, 1)
+        const characterWithCone = getCharacterWithLightCone(character, lightCones)
+        const buffsWithCone = getBuffsWithLightCone(character, buffs, lightCones)
+        const { total } = calculateTotalStats(characterWithCone, buffsWithCone, relics, undefined, 1)
         return total
-    }, [character, buffs, relics])
+    }, [character, buffs, relics, lightCones])
+
+    const resolvedSavedCharacters = useMemo(
+        () => savedCharacters.map((build) => applyLightConeToBuild(build, lightCones)),
+        [savedCharacters, lightCones]
+    )
 
     const buildsById = useMemo(
-        () => new Map(savedCharacters.map((build) => [build.id, build] as const)),
-        [savedCharacters]
+        () => new Map(resolvedSavedCharacters.map((build) => [build.id, build] as const)),
+        [resolvedSavedCharacters]
     )
 
     const teamMembers = useMemo<TeamMember[]>(
@@ -533,8 +561,10 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         () => ({
             character,
             characterId,
+            lightCones,
+            refreshLightCones,
             editCharacter,
-            savedCharacters,
+            savedCharacters: resolvedSavedCharacters,
             saveCharacter,
             loadCharacter,
             deleteCharacter,
@@ -552,8 +582,10 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         [
             character,
             characterId,
+            lightCones,
+            refreshLightCones,
             editCharacter,
-            savedCharacters,
+            resolvedSavedCharacters,
             saveCharacter,
             loadCharacter,
             deleteCharacter,
@@ -570,7 +602,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
     const teamValue = useMemo<TeamContextValue>(
         () => ({
-            savedCharacters,
+            savedCharacters: resolvedSavedCharacters,
             buildsById,
             currentTeamCharacterIds,
             setTeamSlot,
@@ -588,7 +620,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             error,
         }),
         [
-            savedCharacters,
+            resolvedSavedCharacters,
             buildsById,
             currentTeamCharacterIds,
             setTeamSlot,

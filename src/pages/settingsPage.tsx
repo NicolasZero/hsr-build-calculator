@@ -44,7 +44,7 @@ import { toast } from "sonner"
 export default function SettingsPage() {
     const { i18n } = useTranslation()
     const { theme, setTheme } = useTheme()
-    const { refreshSavedCharacters, resetCharacter } = useCharacter()
+    const { refreshSavedCharacters, refreshLightCones, resetCharacter } = useCharacter()
     const { refreshTeams } = useTeam()
 
     const [characters, setCharacters] = useState<StoredCharacterBuild[]>([])
@@ -184,6 +184,7 @@ export default function SettingsPage() {
             try {
                 const result = await importarDatos(pendingImportData, importMode)
                 await refreshSavedCharacters()
+                await refreshLightCones()
                 await refreshTeams()
                 await loadLocalCharacters()
                 setIsImportDialogOpen(false)
@@ -203,6 +204,7 @@ export default function SettingsPage() {
                 await limpiarBaseDeDatos()
                 resetCharacter()
                 await refreshSavedCharacters()
+                await refreshLightCones()
                 await refreshTeams()
                 setCharacters([])
                 setSelectedCharId("")

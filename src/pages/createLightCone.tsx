@@ -2,11 +2,13 @@ import { useEffect, useState } from "react"
 import { FloppyDiskIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
+import { useCharacter } from "@/contexts/teamContext"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ImageUploader } from "@/components/general/imageUploader"
 import { BuffForm } from "@/components/characterBuilder/buffsTable/buffModal"
+import LightConePickerModal from "@/components/lightCone/lightConePickerModal"
 import { buffTarget, buffType, statBuffDependiente } from "@/const/buffType"
 import { attackType } from "@/const/battleData"
 import { ELEMENTS } from "@/const/element"
@@ -29,6 +31,7 @@ const initialForm = (): SavedLightCone => ({
     image: null,
     hp: 0,
     atk: 0,
+    def: 0,
     spd: 0,
     path: "preservation",
     buffs: [],
@@ -36,11 +39,13 @@ const initialForm = (): SavedLightCone => ({
 
 export default function CreateLightConePage() {
     const { t } = useTranslation("stats")
+    const { refreshLightCones } = useCharacter()
     const [form, setForm] = useState(initialForm)
     const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
     const [buffError, setBuffError] = useState("")
     const [buffFormKey, setBuffFormKey] = useState(0)
     const [isSaving, setIsSaving] = useState(false)
+    const [isConePickerOpen, setIsConePickerOpen] = useState(false)
 
     useEffect(() => {
         let isActive = true
@@ -184,18 +189,24 @@ export default function CreateLightConePage() {
             toast.error("Ingresa el nombre del cono de luz.")
             return
         }
-        if ([form.hp, form.atk, form.spd].some((value) => !Number.isFinite(value) || value < 0)) {
+        if ([form.hp, form.atk, form.def, form.spd].some((value) => !Number.isFinite(value) || value < 0)) {
             toast.error("Las estadísticas base deben ser números válidos mayores o iguales a 0.")
             return
         }
 
+        const isEditing = typeof form.id === "number"
         setIsSaving(true)
         try {
             const saved = await guardarConoLuz({ ...form, name: form.name.trim() })
-            setLightCones((current) => [saved, ...current])
+            await refreshLightCones()
+            setLightCones((current) => current.some((lightCone) => lightCone.id === saved.id)
+                ? current.map((lightCone) => lightCone.id === saved.id ? saved : lightCone)
+                : [saved, ...current])
             setForm(initialForm())
             setBuffFormKey((key) => key + 1)
-            toast.success(`Cono de luz "${saved.name}" guardado.`)
+            toast.success(isEditing
+                ? `Cono de luz "${saved.name}" actualizado.`
+                : `Cono de luz "${saved.name}" guardado.`)
         } catch (error) {
             console.error("No se pudo guardar el cono de luz", error)
             toast.error("No se pudo guardar el cono de luz.")
@@ -207,12 +218,26 @@ export default function CreateLightConePage() {
     const deleteLightCone = async (lightCone: StoredLightCone) => {
         try {
             await eliminarConoLuz(lightCone.id)
+            await refreshLightCones()
             setLightCones((current) => current.filter((entry) => entry.id !== lightCone.id))
+            if (form.id === lightCone.id) {
+                setForm(initialForm())
+                setBuffFormKey((key) => key + 1)
+            }
             toast.success(`Cono de luz "${lightCone.name}" eliminado.`)
         } catch (error) {
             console.error("No se pudo eliminar el cono de luz", error)
             toast.error("No se pudo eliminar el cono de luz.")
         }
+    }
+
+    const loadLightCone = (lightCone: StoredLightCone) => {
+        setForm({
+            ...lightCone,
+            buffs: lightCone.buffs.map((buff) => ({ ...buff })),
+        })
+        setBuffError("")
+        setBuffFormKey((key) => key + 1)
     }
 
     return (
@@ -256,6 +281,10 @@ export default function CreateLightConePage() {
                         <label className="text-sm">
                             ATQ base
                             <Input type="number" min={0} step="any" value={form.atk} onChange={(event) => setForm((current) => ({ ...current, atk: Number(event.target.value) }))} required />
+                        </label>
+                        <label className="text-sm">
+                            DEF base
+                            <Input type="number" min={0} step="any" value={form.def} onChange={(event) => setForm((current) => ({ ...current, def: Number(event.target.value) }))} required />
                         </label>
                         <label className="text-sm">
                             VEL base
@@ -316,40 +345,43 @@ export default function CreateLightConePage() {
             </section>
 
             <div className="flex justify-end">
+                {typeof form.id === "number" && (
+                    <Button type="button" variant="outline" className="mr-2" onClick={() => {
+                        setForm(initialForm())
+                        setBuffFormKey((key) => key + 1)
+                    }}>
+                        Cancelar edición
+                    </Button>
+                )}
                 <Button form="light-cone-form" type="submit" disabled={isSaving}>
                     <FloppyDiskIcon size={18} />
-                    {isSaving ? "Guardando..." : "Guardar cono de luz"}
+                    {isSaving ? "Guardando..." : typeof form.id === "number" ? "Actualizar cono de luz" : "Guardar cono de luz"}
                 </Button>
             </div>
 
-            <section className="bg-muted/40 px-4 py-4 border">
-                <h2 className="text-xl font-semibold text-primary mb-3">Conos registrados ({lightCones.length})</h2>
-                {lightCones.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Todavía no hay conos de luz guardados.</p>
-                ) : (
-                    <ul className="flex flex-col gap-2">
-                        {lightCones.map((lightCone) => (
-                            <li key={lightCone.id} className="flex items-center justify-between gap-3 border p-3">
-                                <div>
-                                    <p className="font-medium">{lightCone.name}</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(`paths.${lightCone.path}`)} · HP {lightCone.hp} · ATQ {lightCone.atk} · VEL {lightCone.spd}
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    size="icon"
-                                    aria-label={`Eliminar cono de luz ${lightCone.name}`}
-                                    onClick={() => void deleteLightCone(lightCone)}
-                                >
-                                    <TrashIcon />
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+            <section className="flex flex-wrap items-center justify-between gap-3 border bg-muted/40 px-4 py-4">
+                <div>
+                    <h2 className="text-xl font-semibold text-primary">Conos registrados ({lightCones.length})</h2>
+                    <p className="text-sm text-muted-foreground">Carga un cono guardado para editar sus datos.</p>
+                </div>
+                <Button type="button" variant="outline" onClick={() => setIsConePickerOpen(true)}>
+                    <PencilIcon size={18} />
+                    Cargar cono para editar
+                </Button>
             </section>
+
+            <LightConePickerModal
+                open={isConePickerOpen}
+                onOpenChange={setIsConePickerOpen}
+                lightCones={lightCones}
+                onSelect={(lightCone) => {
+                    if (lightCone) loadLightCone(lightCone)
+                }}
+                onDelete={(lightCone) => void deleteLightCone(lightCone)}
+                title="Seleccionar cono de luz"
+                description="Elige un cono guardado para cargarlo en el formulario y editarlo."
+                emptyDescription="Guarda un cono antes de intentar editarlo."
+            />
         </main>
     )
 }

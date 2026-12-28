@@ -9,7 +9,7 @@ export interface Character {
     spd: number | string;
     def: number | string;
     element: Element | null;
-    lightCone: string;
+    lightConeId?: number;
     maxEnergy: number | string;
     image: Blob | null;
 }

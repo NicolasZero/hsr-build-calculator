@@ -5,6 +5,7 @@ import type { BuffData } from "@/schema/buffData"
 import type { RelicData } from "@/schema/relicData"
 import type { TotalStatsValues } from "@/schema/buffData"
 import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
+import type { StoredLightCone } from "@/schema/lightCone"
 
 export type TeamCharacterIds = Array<number | null>
 
@@ -45,6 +46,8 @@ export interface LoadTeamResult {
 export interface CharacterContextValue {
     character: Character
     characterId: number | null
+    lightCones: StoredLightCone[]
+    refreshLightCones: () => Promise<void>
     editCharacter: (target: { name: string; value: Character[keyof Character] }) => void
     savedCharacters: StoredCharacterBuild[]
     saveCharacter: (asNew?: boolean) => Promise<SaveCharacterResult>

@@ -7,6 +7,7 @@ export interface SavedLightCone {
     image: Blob | null;
     hp: number;
     atk: number;
+    def: number;
     spd: number;
     path: PlayablePath;
     buffs: BuffData[];

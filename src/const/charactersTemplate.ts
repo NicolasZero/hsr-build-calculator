@@ -8,7 +8,6 @@ export const characterDefault: Character = {
     spd: "",
     def: "",
     element: null,
-    lightCone: "",
     maxEnergy: "",
     image: null,
 }

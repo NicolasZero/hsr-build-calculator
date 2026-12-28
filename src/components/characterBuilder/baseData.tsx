@@ -1,15 +1,23 @@
+import { useState } from "react"
 import { useCharacter } from "@/contexts/teamContext"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useTranslation } from 'react-i18next';
 import { ImageUploader } from '@/components/general/imageUploader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ELEMENTS } from "@/const/element";
 import { MoreInfo } from "@/components/general/moreInfo"
-
+import LightConePickerModal, { LightConeThumbnail } from "@/components/lightCone/lightConePickerModal"
 
 export default function BaseStats() {
-    const { character, editCharacter } = useCharacter()
+    const { character, editCharacter, lightCones } = useCharacter()
     const { t } = useTranslation(['builder', 'stats']);
+    const equippedLightCone = lightCones.find((lightCone) => lightCone.id === character.lightConeId)
+    const [isLightConePickerOpen, setIsLightConePickerOpen] = useState(false)
+
+    const selectLightCone = (lightConeId: number | undefined) => {
+        editCharacter({ name: "lightConeId", value: lightConeId })
+    }
 
     return (
         <section className="bg-muted/40 px-4 py-2 border flex flex-col sm:flex-row gap-4">
@@ -37,9 +45,51 @@ export default function BaseStats() {
                     <p className="text-muted-foreground text-sm">{t('baseStats.description')}</p>
                 </div>
 
-                <label className="text-sm md:col-span-2">{t('baseStats.lightCone')} ({t('optional')})
-                    <Input name="lightCone" value={character.lightCone} type="text" placeholder={t('baseStats.lightCone')} onChange={(e) => editCharacter(e.target)} />
-                </label>
+                <div className="text-sm md:col-span-2">
+                    <span>{t('baseStats.lightCone')} ({t('optional')})</span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-1 h-auto min-h-9 w-full justify-start gap-3 whitespace-normal p-2 text-left"
+                        onClick={() => {
+                            setIsLightConePickerOpen(true)
+                        }}
+                    >
+                        {equippedLightCone ? (
+                            <>
+                                <LightConeThumbnail lightCone={equippedLightCone} />
+                                <span className="min-w-0 flex-1 truncate">{equippedLightCone.name}</span>
+                            </>
+                        ) : (
+                            <span className="min-w-0 flex-1 text-muted-foreground">Sin cono de luz</span>
+                        )}
+                    </Button>
+
+                    <LightConePickerModal
+                        open={isLightConePickerOpen}
+                        onOpenChange={setIsLightConePickerOpen}
+                        lightCones={lightCones}
+                        onSelect={(lightCone) => selectLightCone(lightCone?.id)}
+                        title="Seleccionar cono de luz"
+                        description="Elige un cono guardado para equipar en este personaje."
+                        emptyDescription="Puedes registrar conos desde la sección de conos de luz."
+                        includeEmptyOption
+                    />
+                </div>
+                <p className="text-xs text-muted-foreground col-span-full">
+                    Los stats base y buffs del cono equipado se suman automáticamente y no se editan desde aquí.
+                    {equippedLightCone && (
+                        <span className="block">
+                            {equippedLightCone.name}: HP {equippedLightCone.hp} · ATQ {equippedLightCone.atk}
+                            {" · "}DEF {equippedLightCone.def} · VEL {equippedLightCone.spd}
+                        </span>
+                    )}
+                    {character.lightConeId !== undefined && !equippedLightCone && (
+                        <span className="block text-destructive">
+                            El cono equipado ya no está disponible. Selecciona otro cono o desequípalo.
+                        </span>
+                    )}
+                </p>
 
                 <label className="text-sm">{t('baseStats.element')}
                     <Select onValueChange={(value) => editCharacter({ name: 'element', value })} value={character.element || ''}>
