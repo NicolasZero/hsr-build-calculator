@@ -1,5 +1,6 @@
 import { TrashIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import { displayNumber } from "@/utils/displayNumber"
 
 export interface DamageHistoryEntry {
     id: string
@@ -18,9 +19,6 @@ interface DamageHistoryProps {
     onRemove: (id: string) => void
     onClear: () => void
 }
-
-const displayNumber = (value: number): string =>
-    new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 }).format(Math.round(value))
 
 export function DamageHistory({ entries, onRemove, onClear }: DamageHistoryProps) {
     const totalDamage = entries.reduce((total, entry) => total + entry.damage, 0)

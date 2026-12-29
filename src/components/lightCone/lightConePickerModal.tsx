@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ImageSquareIcon, MagnifyingGlassIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react"
+import { ImageSquareIcon, MagnifyingGlassIcon, SparkleIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -37,7 +37,6 @@ export default function LightConePickerModal({
     onOpenChange,
     lightCones,
     onSelect,
-    onDelete,
     title,
     description,
     emptyDescription,
@@ -125,17 +124,6 @@ export default function LightConePickerModal({
                                         </span>
                                     </span>
                                 </Button>
-                                {onDelete && (
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="icon"
-                                        aria-label={`Eliminar cono de luz ${lightCone.name}`}
-                                        onClick={() => onDelete(lightCone)}
-                                    >
-                                        <TrashIcon />
-                                    </Button>
-                                )}
                             </div>
                         ))
                     )}

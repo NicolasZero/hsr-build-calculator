@@ -3,23 +3,24 @@ import { useCharacter, useTeam } from '@/contexts/teamContext'
 import { validation } from '@/utils/validation'
 import { FolderOpenIcon, PlusIcon, FloppyDiskIcon, PencilIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next';
 import { toast } from "sonner"
 import BaseData from '@/components/characterBuilder/baseData'
 import RelicSelector from '@/components/characterBuilder/relicSelector'
-import BuffsSelector from '@/components/characterBuilder/buffsSelector'
+import BuffsSelector from '@/components/general/buffsSelector'
+import TeamCharacterModal from '@/components/myTeam/teamCharacterModal'
 
 const TotalStats = lazy(() => import('@/components/characterBuilder/characterStats'))
 
 export default function TeamBuilderPage() {
-    const navigate = useNavigate()
     const [isSaving, setIsSaving] = useState<boolean>(false)
+    const [isCharacterModalOpen, setIsCharacterModalOpen] = useState(false)
     const { t } = useTranslation('builder');
 
     const {
         character,
         characterId,
+        loadCharacter,
         saveCharacter,
         resetCharacter,
         isDirty,
@@ -61,6 +62,17 @@ export default function TeamBuilderPage() {
         toast.success(t('alerts.characterReset'))
     }
 
+    const handleLoadCharacter = async (id: number | undefined, name: string) => {
+        if (id === undefined) return
+
+        const loaded = await loadCharacter(id)
+        if (loaded) {
+            toast.success(`"${name}" está listo para editar.`)
+        } else {
+            toast.error(`No se pudo cargar "${name}" para editarlo.`)
+        }
+    }
+
     return (
         <main className='flex flex-col gap-6 mt-4 px-4 md:px-8 max-w-7xl mx-auto w-full'>
             {/* Barra superior de gestión y carga de personajes */}
@@ -85,7 +97,7 @@ export default function TeamBuilderPage() {
                     <Button
                         type='button'
                         variant='outline'
-                        onClick={() => navigate("/characters")}
+                        onClick={() => setIsCharacterModalOpen(true)}
                         className='shadow-xs'
                     >
                         <FolderOpenIcon size={18} />
@@ -119,6 +131,14 @@ export default function TeamBuilderPage() {
             <Suspense fallback={<div>Cargando gráfico...</div>}>
                 <TotalStats className="bg-muted/40 px-4 py-2 border" />
             </Suspense>
+
+            <TeamCharacterModal
+                open={isCharacterModalOpen}
+                onOpenChange={setIsCharacterModalOpen}
+                characters={savedCharacters}
+                onSelect={(savedCharacter) => void handleLoadCharacter(savedCharacter.id, savedCharacter.name)}
+                description="Elige un personaje guardado para cargarlo y editarlo."
+            />
 
             {/* Botones de acción inferior */}
             <section className='flex items-center justify-end gap-3 flex-wrap'>

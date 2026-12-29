@@ -1,8 +1,9 @@
-import type { Character } from "@/schema/character"
+﻿import type { Character } from "@/schema/character"
 import type { BuffData } from "@/schema/buffData"
 import type { RelicData } from "@/schema/relicData"
 import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
 import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
+import type { DatabaseExportData, ImportResult } from "@/lib/dbTransfer"
 
 export interface SavedCharacterBuild {
     id?: number;
@@ -198,6 +199,14 @@ const cloneRelics = (relics?: RelicData): RelicData => ({
     subStats: relics?.subStats ? relics.subStats.map((subStat) => ({ ...subStat })) : [],
 })
 
+const trimName = (value: string | undefined): string => (value ?? "").trim()
+
+const normalizeId = (id: unknown): number | undefined =>
+    typeof id === "number" && Number.isFinite(id) ? id : undefined
+
+const sortByUpdatedAt = <T extends { updatedAt: number }>(records: T[]): T[] =>
+    records.sort((a, b) => b.updatedAt - a.updatedAt)
+
 /**
  * Normaliza un registro antiguo o nuevo:
  * - Un solo nombre canónico (`name`) replicado en `character.name`.
@@ -205,7 +214,7 @@ const cloneRelics = (relics?: RelicData): RelicData => ({
  * - Garantiza buffs/relics y fechas.
  */
 const normalizeBuild = (record: SavedCharacterBuild & { id: number }): StoredCharacterBuild => {
-    const name = (record.name?.trim() || record.character?.name?.trim() || "").trim()
+    const name = trimName(record.name) || trimName(record.character?.name)
     const character: Character = { ...record.character, name }
     delete character.id
 
@@ -230,7 +239,7 @@ export const guardarPersonaje = async (
             ? await requestToPromise<SavedCharacterBuild | undefined>(store.get(build.id))
             : undefined
 
-        const name = (build.character?.name?.trim() || build.name?.trim() || "").trim()
+        const name = trimName(build.character?.name) || trimName(build.name)
         const character: Character = { ...build.character, name }
         delete character.id
 
@@ -253,11 +262,11 @@ export const guardarPersonaje = async (
 export const obtenerPersonajes = async (): Promise<StoredCharacterBuild[]> => {
     return withStore(CHARACTERS_STORE, "readonly", async (store) => {
         const records = await requestToPromise<SavedCharacterBuild[]>(store.getAll())
-        return records
-            .filter((record): record is SavedCharacterBuild & { id: number } =>
-                typeof record.id === "number"
-            )
-            .map(normalizeBuild)
+        return sortByUpdatedAt(records
+            .flatMap((record) => {
+                const id = normalizeId(record.id)
+                return id === undefined ? [] : [normalizeBuild({ ...record, id })]
+            }))
     })
 }
 
@@ -325,14 +334,16 @@ export const guardarEquipo = async (team: SavedTeam): Promise<StoredTeam> => {
 export const obtenerEquipos = async (): Promise<StoredTeam[]> => {
     return withStore(TEAMS_STORE, "readonly", async (store) => {
         const records = await requestToPromise<SavedTeam[]>(store.getAll())
-        return records
-            .filter((team): team is SavedTeam & { id: number } => typeof team.id === "number")
-            .map((team) => ({
-                ...team,
-                id: team.id,
-                characters: team.characters ?? [],
-                createdAt: team.createdAt ?? team.updatedAt ?? 0,
-                updatedAt: team.updatedAt ?? team.createdAt ?? 0,
+        return sortByUpdatedAt(records
+            .flatMap((team) => {
+                const id = normalizeId(team.id)
+                return id === undefined ? [] : [{
+                    ...team,
+                    id,
+                    characters: team.characters ?? [],
+                    createdAt: team.createdAt ?? team.updatedAt ?? 0,
+                    updatedAt: team.updatedAt ?? team.createdAt ?? 0,
+                }]
             }))
     })
 }
@@ -378,18 +389,18 @@ export const guardarConoLuz = async (lightCone: SavedLightCone): Promise<StoredL
 export const obtenerConosLuz = async (): Promise<StoredLightCone[]> => {
     return withStore(LIGHT_CONES_STORE, "readonly", async (store) => {
         const records = await requestToPromise<SavedLightCone[]>(store.getAll())
-        return records
-            .filter((record): record is SavedLightCone & { id: number } =>
-                typeof record.id === "number"
-            )
-            .map((record) => ({
-                ...record,
-                id: record.id,
-                image: record.image ?? null,
-                def: Number.isFinite(record.def) ? record.def : 0,
-                buffs: record.buffs ?? [],
-                createdAt: record.createdAt ?? record.updatedAt ?? 0,
-                updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+        return sortByUpdatedAt(records
+            .flatMap((record) => {
+                const id = normalizeId(record.id)
+                return id === undefined ? [] : [{
+                    ...record,
+                    id,
+                    image: record.image ?? null,
+                    def: Number.isFinite(record.def) ? record.def : 0,
+                    buffs: record.buffs ?? [],
+                    createdAt: record.createdAt ?? record.updatedAt ?? 0,
+                    updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+                }]
             }))
     })
 }
@@ -431,18 +442,18 @@ export const guardarReliquia = async (relic: SavedRelic): Promise<StoredRelic> =
 export const obtenerReliquias = async (): Promise<StoredRelic[]> => {
     return withStore(RELICS_STORE, "readonly", async (store) => {
         const records = await requestToPromise<SavedRelic[]>(store.getAll())
-        return records
-            .filter((record): record is SavedRelic & { id: number } =>
-                typeof record.id === "number"
-            )
-            .map((record) => ({
-                ...record,
-                id: record.id,
-                mainStats: record.mainStats ?? [],
-                subStats: record.subStats ?? [],
-                buffs: record.buffs ?? [],
-                createdAt: record.createdAt ?? record.updatedAt ?? 0,
-                updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+        return sortByUpdatedAt(records
+            .flatMap((record) => {
+                const id = normalizeId(record.id)
+                return id === undefined ? [] : [{
+                    ...record,
+                    id,
+                    mainStats: record.mainStats ?? [],
+                    subStats: record.subStats ?? [],
+                    buffs: record.buffs ?? [],
+                    createdAt: record.createdAt ?? record.updatedAt ?? 0,
+                    updatedAt: record.updatedAt ?? record.createdAt ?? 0,
+                }]
             }))
     })
 }
@@ -455,16 +466,7 @@ export const eliminarReliquia = async (id: number): Promise<void> => {
 
 
 // ===== Operaciones Globales (Limpiar, Exportar, Importar) ===== //
-
-export interface DatabaseExportData {
-    version: number;
-    exportedAt: string;
-    type: "full" | "character";
-    characters: StoredCharacterBuild[];
-    teams?: StoredTeam[];
-    lightCones?: StoredLightCone[];
-    relics?: StoredRelic[];
-}
+export type { DatabaseExportData, ImportResult } from "@/lib/dbTransfer"
 
 /**
  * Limpia todos los registros de personajes, equipos y conos de luz.
@@ -483,10 +485,12 @@ export const limpiarBaseDeDatos = async (): Promise<void> => {
  * Exporta toda la base de datos (personajes y equipos).
  */
 export const exportarBaseDeDatosCompleta = async (): Promise<DatabaseExportData> => {
-    const characters = await obtenerPersonajes()
-    const teams = await obtenerEquipos()
-    const lightCones = await obtenerConosLuz()
-    const relics = await obtenerReliquias()
+    const [characters, teams, lightCones, relics] = await Promise.all([
+        obtenerPersonajes(),
+        obtenerEquipos(),
+        obtenerConosLuz(),
+        obtenerReliquias(),
+    ])
     return {
         version: DB_VERSION,
         exportedAt: new Date().toISOString(),
@@ -510,13 +514,6 @@ export const exportarPersonajePorId = async (id: number): Promise<DatabaseExport
         type: "character",
         characters: [character],
     }
-}
-
-export interface ImportResult {
-    importedCharacters: number;
-    importedTeams: number;
-    importedLightCones: number;
-    importedRelics: number;
 }
 
 /**

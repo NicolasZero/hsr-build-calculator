@@ -25,7 +25,7 @@ export default function BaseStats() {
             <div className='w-full max-w-sm '>
                 <h2 className='font-semibold text-xl text-primary'>{t('baseStats.dataBasic')}</h2>
 
-                <ImageUploader name='character_img' label={t('placeholders.uploadImg')} image={character.image} onChange={editCharacter} />
+                <ImageUploader name='character_img' className="md:h-70" label={t('placeholders.uploadImg')} image={character.image} onChange={editCharacter} />
 
                 <label className="text-sm block mt-2">{t('baseStats.nameCharacter')}
                     <Input
@@ -42,10 +42,10 @@ export default function BaseStats() {
             <div className='w-full grid grid-cols-2 lg:grid-cols-3 gap-4 items-end'>
                 <div className='col-span-full'>
                     <h2 className='font-semibold text-xl text-primary'>{t('baseStats.stats')}</h2>
-                    <p className="text-muted-foreground text-sm">{t('baseStats.description')}</p>
+                    {/* <p className="text-muted-foreground text-sm">{t('baseStats.description')}</p> */}
                 </div>
 
-                <div className="text-sm md:col-span-2">
+                <div className="text-sm md:col-span-full">
                     <span>{t('baseStats.lightCone')} ({t('optional')})</span>
                     <Button
                         type="button"
@@ -77,12 +77,12 @@ export default function BaseStats() {
                     />
                 </div>
                 <p className="text-xs text-muted-foreground col-span-full">
-                    Los stats base y buffs del cono equipado se suman automáticamente y no se editan desde aquí.
+                    {/* Los stats base y buffs del cono equipado se suman automáticamente y no se editan desde aquí. */}
                     {equippedLightCone && (
-                        <span className="block">
-                            {equippedLightCone.name}: HP {equippedLightCone.hp} · ATQ {equippedLightCone.atk}
+                        <>
+                            Stats Base del cono: HP {equippedLightCone.hp} · ATQ {equippedLightCone.atk}
                             {" · "}DEF {equippedLightCone.def} · VEL {equippedLightCone.spd}
-                        </span>
+                        </>
                     )}
                     {character.lightConeId !== undefined && !equippedLightCone && (
                         <span className="block text-destructive">

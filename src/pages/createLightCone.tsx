@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
-import { FloppyDiskIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
+import { FloppyDiskIcon, PencilIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { useCharacter } from "@/contexts/teamContext"
@@ -8,24 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ImageUploader } from "@/components/general/imageUploader"
-import { BuffForm } from "@/components/characterBuilder/buffsTable/buffModal"
+import BuffsSelector from "@/components/general/buffsSelector"
 import LightConePickerModal from "@/components/lightCone/lightConePickerModal"
-import { buffTarget, buffType, statBuffDependiente } from "@/const/buffType"
-import { attackType } from "@/const/battleData"
-import { ELEMENTS } from "@/const/element"
-import { TEAM_SIZE } from "@/const/team"
 import { playablebPath } from "@/const/path"
 import { eliminarConoLuz, guardarConoLuz, obtenerConosLuz } from "@/lib/indexedDB"
-import type { BuffData, StatBuffDependent } from "@/schema/buffData"
+import type { BuffData } from "@/schema/buffData"
 import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
-import type { AttackType, Element, PlayablePath } from "@/schema/statsData"
-
-function isOption<T extends readonly string[]>(
-    options: T,
-    value: FormDataEntryValue | null
-): value is T[number] {
-    return typeof value === "string" && options.some((option) => option === value)
-}
+import type { PlayablePath } from "@/schema/statsData"
 
 const initialForm = (): SavedLightCone => ({
     name: "",
@@ -46,9 +35,9 @@ export default function CreateLightConePage() {
     const locationState: unknown = location.state
     const requestedLightConeId =
         typeof locationState === "object" &&
-        locationState !== null &&
-        "lightConeId" in locationState &&
-        typeof locationState.lightConeId === "number"
+            locationState !== null &&
+            "lightConeId" in locationState &&
+            typeof locationState.lightConeId === "number"
             ? locationState.lightConeId
             : undefined
     const selectedLightCone = savedLightCones.find((lightCone) => lightCone.id === requestedLightConeId)
@@ -56,8 +45,6 @@ export default function CreateLightConePage() {
         ? { ...selectedLightCone, buffs: selectedLightCone.buffs.map((buff) => ({ ...buff })) }
         : initialForm())
     const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
-    const [buffError, setBuffError] = useState("")
-    const [buffFormKey, setBuffFormKey] = useState(0)
     const [isSaving, setIsSaving] = useState(false)
     const [isConePickerOpen, setIsConePickerOpen] = useState(false)
 
@@ -81,125 +68,11 @@ export default function CreateLightConePage() {
         navigate(location.pathname, { replace: true, state: null })
     }, [location.pathname, navigate, requestedLightConeId])
 
-    const addBuff = (event: React.SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        const rawValue = data.get("valor")
-        const value = typeof rawValue === "string" ? Number(rawValue) : Number.NaN
-        const buff = data.get("buff")
-        const origen = data.get("origen")
-        const objetivo = data.get("objetivo")
-        const status = data.get("status")
-
-        if (typeof rawValue !== "string" || rawValue.trim() === "" || !Number.isFinite(value)) {
-            setBuffError("Ingresa un valor numérico válido.")
-            return
-        }
-        if (!isOption(buffType, buff) || !isOption(["lightCone"] as const, origen) || !isOption(buffTarget, objetivo)) {
-            setBuffError("Completa correctamente los campos del buff.")
-            return
-        }
-        if (status !== "true" && status !== "false") {
-            setBuffError("El estado del buff no es válido.")
-            return
-        }
-
-        let element: Element | undefined
-        const elementValue = data.get("element")
-        if (buff === "elementalDmg") {
-            if (!isOption(ELEMENTS, elementValue)) {
-                setBuffError("Selecciona un elemento válido para el buff.")
-                return
-            }
-            element = elementValue
-        }
-
-        let buffAttackType: AttackType | undefined
-        const attackTypeValue = data.get("attackType")
-        if (buff === "typeDamage") {
-            if (!isOption(attackType, attackTypeValue)) {
-                setBuffError("Selecciona un tipo de ataque válido.")
-                return
-            }
-            buffAttackType = attackTypeValue
-        }
-
-        let targetStat: StatBuffDependent | undefined
-        const targetStatValue = data.get("targetStat")
-        if (targetStatValue !== null) {
-            if (!isOption(statBuffDependiente, targetStatValue)) {
-                setBuffError("Selecciona una estadística válida para el escalado.")
-                return
-            }
-            targetStat = targetStatValue
-        }
-
-        let umbralStat: number | undefined
-        const rawUmbralStat = data.get("umbralStat")
-        if (targetStat && rawUmbralStat !== null && rawUmbralStat !== "") {
-            const value = Number(rawUmbralStat)
-            if (typeof rawUmbralStat !== "string" || !Number.isFinite(value) || value < 0) {
-                setBuffError("Ingresa un umbral válido (mayor o igual a 0).")
-                return
-            }
-            umbralStat = value
-        }
-
-        let valorMaximo: number | undefined
-        const rawValorMaximo = data.get("valorMaximo")
-        if (targetStat && rawValorMaximo !== null && rawValorMaximo !== "") {
-            const value = Number(rawValorMaximo)
-            if (typeof rawValorMaximo !== "string" || !Number.isFinite(value) || value < 0) {
-                setBuffError("Ingresa un valor máximo válido (mayor o igual a 0).")
-                return
-            }
-            valorMaximo = value
-        }
-
-        let targetSlot: number | undefined
-        const targetSlotValue = data.get("targetSlot")
-        if (objetivo === "targetCharacter") {
-            const value = typeof targetSlotValue === "string" ? Number(targetSlotValue) : Number.NaN
-            if (!Number.isInteger(value) || value < 1 || value > TEAM_SIZE) {
-                setBuffError("Selecciona una posición válida del equipo.")
-                return
-            }
-            targetSlot = value
-        }
-
-        const newBuff: BuffData = {
-            id: crypto.randomUUID(),
-            valor: String(value),
-            buff,
-            origen,
-            objetivo,
-            status: status === "true",
-            ...(targetStat !== undefined ? { targetStat } : {}),
-            ...(umbralStat !== undefined ? { umbralStat } : {}),
-            ...(valorMaximo !== undefined ? { valorMaximo } : {}),
-            ...(targetSlot !== undefined ? { targetSlot } : {}),
-            ...(element !== undefined ? { element } : {}),
-            ...(buffAttackType !== undefined ? { attackType: buffAttackType } : {}),
-        }
-        const duplicate = form.buffs.some((existingBuff) =>
-            existingBuff.buff === newBuff.buff &&
-            existingBuff.valor === newBuff.valor &&
-            existingBuff.objetivo === newBuff.objetivo &&
-            existingBuff.targetStat === newBuff.targetStat &&
-            existingBuff.umbralStat === newBuff.umbralStat &&
-            existingBuff.valorMaximo === newBuff.valorMaximo &&
-            existingBuff.targetSlot === newBuff.targetSlot &&
-            existingBuff.element === newBuff.element &&
-            existingBuff.attackType === newBuff.attackType
-        )
-        if (duplicate) {
-            setBuffError("El buff ya existe.")
-            return
-        }
-
-        setForm((current) => ({ ...current, buffs: [...current.buffs, newBuff] }))
-        setBuffError("")
-        setBuffFormKey((key) => key + 1)
+    const updateBuffs = (updater: BuffData[] | ((current: BuffData[]) => BuffData[])) => {
+        setForm((current) => ({
+            ...current,
+            buffs: typeof updater === "function" ? updater(current.buffs) : updater,
+        }))
     }
 
     const saveLightCone = async (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -222,7 +95,6 @@ export default function CreateLightConePage() {
                 ? current.map((lightCone) => lightCone.id === saved.id ? saved : lightCone)
                 : [saved, ...current])
             setForm(initialForm())
-            setBuffFormKey((key) => key + 1)
             toast.success(isEditing
                 ? `Cono de luz "${saved.name}" actualizado.`
                 : `Cono de luz "${saved.name}" guardado.`)
@@ -241,7 +113,6 @@ export default function CreateLightConePage() {
             setLightCones((current) => current.filter((entry) => entry.id !== lightCone.id))
             if (form.id === lightCone.id) {
                 setForm(initialForm())
-                setBuffFormKey((key) => key + 1)
             }
             toast.success(`Cono de luz "${lightCone.name}" eliminado.`)
         } catch (error) {
@@ -255,18 +126,24 @@ export default function CreateLightConePage() {
             ...lightCone,
             buffs: lightCone.buffs.map((buff) => ({ ...buff })),
         })
-        setBuffError("")
-        setBuffFormKey((key) => key + 1)
     }
 
     return (
         <main className="flex flex-col gap-6 mt-4 px-4 md:px-8 max-w-7xl mx-auto w-full">
-            <header className="p-4 bg-muted/40 border">
-                <div className="flex items-center gap-2 text-2xl">
-                    <PencilIcon className="text-primary" />
-                    <h1 className="font-semibold">Registrar cono de luz</h1>
+            <header className="flex justify-between items-center p-4 bg-muted/40 border">
+                <div>
+                    <div className="flex items-center gap-2 text-2xl">
+                        <PencilIcon className="text-primary" />
+                        <h1 className="font-semibold">Registrar cono de luz</h1>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Guarda sus estadísticas base y los buffs propios del cono.</p>
                 </div>
-                <p className="text-sm text-muted-foreground">Guarda sus estadísticas base y los buffs propios del cono.</p>
+
+                <Button type="button" variant="outline" onClick={() => setIsConePickerOpen(true)}>
+                    <PencilIcon size={18} />
+                    Cargar cono
+                </Button>
+
             </header>
 
             <form id="light-cone-form" onSubmit={saveLightCone} className="bg-muted/40 px-4 py-4 border flex flex-col gap-5">
@@ -324,51 +201,17 @@ export default function CreateLightConePage() {
                 </section>
             </form>
 
-            <section className="bg-muted/40 px-4 py-4 border">
-                <h2 className="text-xl font-semibold text-primary mb-3">Buffs propios del cono</h2>
-                <BuffForm
-                    key={buffFormKey}
-                    type="add"
-                    onSubmit={addBuff}
-                    error={buffError}
-                    fixedOrigin="lightCone"
-                    showCancel={false}
-                    submitLabel="Agregar buff"
-                />
-
-                {form.buffs.length > 0 && (
-                    <ul className="mt-4 flex flex-col gap-2">
-                        {form.buffs.map((buff) => (
-                            <li key={buff.id} className="flex items-center justify-between gap-3 border p-2 text-sm">
-                                <span>
-                                    {t(`buffs.types.${buff.buff}`)}: {buff.valor}
-                                    {buff.element ? ` (${t(`elements.${buff.element}`)})` : ""}
-                                    {buff.attackType ? ` (${t(`battle.attackType.${buff.attackType}`)})` : ""}
-                                </span>
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    size="icon"
-                                    aria-label={`Eliminar buff ${buff.buff}`}
-                                    onClick={() => setForm((current) => ({
-                                        ...current,
-                                        buffs: current.buffs.filter((entry) => entry.id !== buff.id),
-                                    }))}
-                                >
-                                    <TrashIcon />
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+            <BuffsSelector
+                className="bg-muted/40 px-4 py-4 border"
+                title="Buffs propios del cono"
+                fixedOrigin="lightCone"
+                buffs={form.buffs}
+                onBuffsChange={updateBuffs}
+            />
 
             <div className="flex justify-end">
                 {typeof form.id === "number" && (
-                    <Button type="button" variant="outline" className="mr-2" onClick={() => {
-                        setForm(initialForm())
-                        setBuffFormKey((key) => key + 1)
-                    }}>
+                    <Button type="button" variant="outline" className="mr-2" onClick={() => setForm(initialForm())}>
                         Cancelar edición
                     </Button>
                 )}
@@ -377,17 +220,6 @@ export default function CreateLightConePage() {
                     {isSaving ? "Guardando..." : typeof form.id === "number" ? "Actualizar cono de luz" : "Guardar cono de luz"}
                 </Button>
             </div>
-
-            <section className="flex flex-wrap items-center justify-between gap-3 border bg-muted/40 px-4 py-4">
-                <div>
-                    <h2 className="text-xl font-semibold text-primary">Conos registrados ({lightCones.length})</h2>
-                    <p className="text-sm text-muted-foreground">Carga un cono guardado para editar sus datos.</p>
-                </div>
-                <Button type="button" variant="outline" onClick={() => setIsConePickerOpen(true)}>
-                    <PencilIcon size={18} />
-                    Cargar cono para editar
-                </Button>
-            </section>
 
             <LightConePickerModal
                 open={isConePickerOpen}

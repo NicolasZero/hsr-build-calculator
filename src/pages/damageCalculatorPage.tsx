@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent, type SubmitEvent } from "react"
 import { Link } from "react-router"
-import { CalculatorIcon, CrosshairIcon, FolderOpenIcon, PlusIcon, ShieldIcon, SwordIcon } from "@phosphor-icons/react"
+import { CalculatorIcon, CrosshairIcon, FolderOpenIcon, PlusIcon, ShieldIcon, SwordIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -16,155 +16,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTeam } from "@/contexts/teamContext"
 import Loader from "@/components/layout/loader"
 import { attackTarget, attackType } from "@/const/battleData"
-import { enemyDefault } from "@/const/enemyTemplate"
 import type { EnemyData } from "@/schema/enemyData"
 import type { AttackTarget, AttackType, Element } from "@/schema/statsData"
 import type { StoredTeam } from "@/lib/indexedDB"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
-import {
-    calculateDamage,
-    getStatValue,
-    type DamageCalculationResult,
-    type DamageType
-} from "@/utils/calculateDamage"
+import TeamCharacterModal from "@/components/myTeam/teamCharacterModal"
+import { calculateDamage, getStatValue, type DamageType } from "@/utils/calculateDamage"
+import { getCharacterName } from "@/lib/characterBuild"
+import { calculateTotalStats } from "@/utils/calculateTotalStats"
 import { ELEMENTS } from "@/const/element"
-import { useTranslation } from 'react-i18next';
-import uhEtoBleh from '@/assets/uh_eto_bleh.webp'
-
-type AttackStat = "atk" | "hp" | "def"
-
-const STAT_LABELS: Record<AttackStat, string> = {
-    atk: "ATQ",
-    hp: "HP",
-    def: "DEF",
-}
-
-const DAMAGE_TYPE_LABELS: Record<DamageType, string> = {
-    general: "Daño General",
-    elation: "Exultación",
-    superBreak: "Ultra Ruptura",
-}
-
-const MAX_ENEMIES = 7
-
-type BounceTargetMode = "highestHp" | "lowestHp" | "evenly" | "random"
-
-const BOUNCE_TARGET_LABELS: Record<BounceTargetMode, string> = {
-    highestHp: "Enemigo con más vida",
-    lowestHp: "Enemigo con menos vida",
-    evenly: "Repartido equitativamente",
-    random: "Aleatorio",
-}
-
-function createDefaultEnemy(index = 0): EnemyData {
-    const baseName = enemyDefault.name || "Enemigo"
-    return {
-        ...enemyDefault,
-        name: index === 0 ? baseName : `${baseName} ${index + 1}`,
-        weaknesses: [...(enemyDefault.weaknesses ?? [enemyDefault.weakness])],
-        elementalResistance: { ...enemyDefault.elementalResistance },
-    }
-}
-
-interface HitGroup {
-    id: string
-    multiplier: number
-    hits: number
-    toughnessReduction: number
-}
-
-interface DamageSegment extends HitGroup {
-    result: DamageCalculationResult
-    targetName: string
-}
-
-interface DamageAttackResult {
-    total: DamageCalculationResult
-    segments: DamageSegment[]
-}
-
-const numberValue = (value: string): number => {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-}
-
-const getEnemyHpPercent = (enemy: EnemyData): number => {
-    const maxHP = enemy.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
-    return Math.min(100, Math.max(0, ((enemy.hp ?? maxHP) / maxHP) * 100))
-}
-
-const getEnemyCurrentHP = (enemy: EnemyData): number => {
-    const maxHP = enemy.maxHP && enemy.maxHP > 0 ? enemy.maxHP : 100
-    return enemy.hp ?? maxHP
-}
-
-const getBounceHitAllocations = (
-    hits: number,
-    enemies: EnemyData[],
-    activeEnemyIndex: number,
-    mode: BounceTargetMode,
-    evenHitOffset = 0
-): { index: number; hits: number }[] => {
-    const eligibleEnemies = enemies
-        .map((item, index) => ({ item, index }))
-        .filter(({ item }) => getEnemyHpPercent(item) > 0)
-        .sort(
-            (left, right) =>
-                (left.index - activeEnemyIndex + enemies.length) % enemies.length -
-                (right.index - activeEnemyIndex + enemies.length) % enemies.length
-        )
-    const targets = eligibleEnemies.length > 0
-        ? eligibleEnemies
-        : [{ item: enemies[activeEnemyIndex], index: activeEnemyIndex }]
-
-    if (mode === "highestHp" || mode === "lowestHp") {
-        const target = targets.reduce((best, candidate) => {
-            const hpDifference = getEnemyCurrentHP(candidate.item) - getEnemyCurrentHP(best.item)
-            return mode === "highestHp"
-                ? hpDifference > 0 ? candidate : best
-                : hpDifference < 0 ? candidate : best
-        })
-        return [{ index: target.index, hits }]
-    }
-
-    const allocations = new Map<number, number>()
-    if (mode === "evenly") {
-        const hitsPerEnemy = Math.floor(hits / targets.length)
-        const remainingHits = hits % targets.length
-        targets.forEach(({ index }) => {
-            if (hitsPerEnemy > 0) allocations.set(index, hitsPerEnemy)
-        })
-        for (let hit = 0; hit < remainingHits; hit += 1) {
-            const target = targets[(evenHitOffset + hit) % targets.length]
-            allocations.set(target.index, (allocations.get(target.index) ?? 0) + 1)
-        }
-    } else {
-        for (let hit = 0; hit < hits; hit += 1) {
-            const target = targets[Math.floor(Math.random() * targets.length)]
-            allocations.set(target.index, (allocations.get(target.index) ?? 0) + 1)
-        }
-    }
-
-    return Array.from(allocations, ([index, allocatedHits]) => ({
-        index,
-        hits: allocatedHits,
-    }))
-}
-
-const getEnemyElementalResistance = (
-    enemy: EnemyData,
-    attackElement: Element
-): number => {
-    const weaknesses = enemy.weaknesses ?? [enemy.weakness]
-    if (weaknesses.includes(attackElement)) return 0
-    return enemy.elementalResistance[attackElement] ?? 20
-}
+import { useTranslation } from "react-i18next"
+import uhEtoBleh from "@/assets/uh_eto_bleh.webp"
+import {
+    BOUNCE_TARGET_LABELS,
+    DAMAGE_TYPE_LABELS,
+    MAX_ENEMIES,
+    STAT_LABELS,
+    buildDamageInput,
+    createDefaultEnemy,
+    getBounceHitAllocations,
+    numberValue,
+    type AttackStat,
+    type BounceTargetMode,
+    type DamageAttackResult,
+    type HitGroup,
+} from "@/utils/damageCalculator"
 
 export default function DamageCalculatorPage() {
     const { t } = useTranslation('stats');
-    const { activeTeam, buildsById, teamMembers, teamStats, teams, isLoading } = useTeam()
+    const { activeTeam, buildsById, savedCharacters, teamMembers, teamStats, teams, isLoading } = useTeam()
+    const [selectionMode, setSelectionMode] = useState<"character" | "team">("team")
     const [isLoadTeamOpen, setIsLoadTeamOpen] = useState(false)
+    const [isCharacterModalOpen, setIsCharacterModalOpen] = useState(false)
     const [selectedMemberId, setSelectedMemberId] = useState("")
+    const [selectedCharacterId, setSelectedCharacterId] = useState("")
     const [attackElement, setAttackElement] = useState<Element>("physical")
     const [attackStat, setAttackStat] = useState<AttackStat>("atk")
     const [attackCategory, setAttackCategory] = useState<AttackType>("basic")
@@ -194,96 +79,107 @@ export default function DamageCalculatorPage() {
     const [toughnessReduction, setToughnessReduction] = useState("30")
     const [toughnessEfficiency, setToughnessEfficiency] = useState("0")
 
-    const chosenMember =
-        teamMembers.find((member) => String(member.id) === selectedMemberId) ??
-        teamMembers[0] ??
+    const selectedCharacter =
+        savedCharacters.find((build) => String(build.id) === selectedCharacterId) ??
+        savedCharacters[0] ??
         null
-    const memberStats = chosenMember ? teamStats[chosenMember.id]?.total : null
+    const chosenMember = useMemo(() => {
+        if (selectionMode === "character") {
+            return selectedCharacter
+                ? {
+                    id: selectedCharacter.id,
+                    name: getCharacterName(selectedCharacter),
+                    slot: 1,
+                    build: selectedCharacter,
+                }
+                : null
+        }
+        return teamMembers.find((member) => String(member.id) === selectedMemberId) ??
+            teamMembers[0] ??
+            null
+    }, [selectionMode, selectedCharacter, selectedMemberId, teamMembers])
+    const memberStats = useMemo(() => {
+        if (!chosenMember) return null
+        if (selectionMode === "character") {
+            return calculateTotalStats(
+                chosenMember.build.character,
+                chosenMember.build.buffs,
+                chosenMember.build.relics,
+                undefined,
+                1
+            ).total
+        }
+        return teamStats[chosenMember.id]?.total ?? null
+    }, [chosenMember, selectionMode, teamStats])
     const enemy = enemies[activeEnemyIndex] ?? enemies[0]
     const editingEnemy = editingEnemyIndex !== null ? enemies[editingEnemyIndex] ?? null : null
 
-    const result = useMemo<DamageAttackResult | null>(() => {
-        if (!hasAttacked || !chosenMember || !memberStats) return null
+    const damageContext = useMemo(() => {
+        if (!chosenMember || !memberStats) return null
         const character = chosenMember.build.character
-        const createSharedInput = (target: EnemyData) => ({
+        return {
             damageType,
             baseStat: getStatValue(attackStat, character, memberStats),
+            attackElement,
+            attackCategory,
+            attackerLevel: Number(character.lvl) || 80,
             damageBonus: memberStats.dmg,
             elementalDamageBonus: memberStats.elementalDmg[attackElement],
             typeDamageBonus: memberStats.typeDamage[attackCategory],
             originalDmg: memberStats.originalDmg,
             critRate: memberStats.propCrit,
             critDamage: memberStats.dmgCrit,
-            attackerLevel: Number(character.lvl) || 80,
-            enemyLevel: target.lvl,
-            enemyResistance: getEnemyElementalResistance(target, attackElement),
             resistancePenetration: memberStats.penRes,
-            defenseReduction: (target.defenseReduction ?? 0) + memberStats.redDef,
-            // defenseIgnore: target.defenseIgnore ?? 0,
-            defenseIgnore: memberStats.redDef ?? 0,
-            vulnerability: (target.vulnerability ?? 0) + memberStats.vul,
-            mitigation: target.mitigation ?? 0,
-            toughnessBroken: target.toughnessBroken ?? false,
-
-            // Elation
+            defenseIgnore: memberStats.redDef,
+            vulnerability: memberStats.vul,
             elation: memberStats.elation,
             merrymake: memberStats.merrymake,
             punchline: numberValue(punchline),
             certifiedBanger: numberValue(certifiedBanger),
             hasCertifiedBanger,
-
-            // Super Break
             toughnessReduction: numberValue(toughnessReduction),
             toughnessEfficiency: numberValue(toughnessEfficiency),
             breakEffect: memberStats.breakEffect,
             breakDamage: memberStats.breakDamage,
             superBreakDamage: memberStats.superBreakDamage,
-        })
+        }
+    }, [
+        chosenMember, memberStats, damageType, attackStat, attackElement, attackCategory,
+        punchline, certifiedBanger, hasCertifiedBanger, toughnessReduction, toughnessEfficiency,
+    ])
+
+    const result = useMemo<DamageAttackResult | null>(() => {
+        if (!hasAttacked || !damageContext) return null
+
         const groups = attackTargetType === "bounce"
             ? hitGroups
-            : [{
-                id: "single-hit",
-                multiplier: numberValue(skillMultiplier),
-                hits: 1,
-                toughnessReduction: numberValue(toughnessReduction),
-            }]
+            : [{ id: "single-hit", multiplier: numberValue(skillMultiplier), hits: 1, toughnessReduction: numberValue(toughnessReduction) }]
         const groupHitOffsets = attackTargetType === "bounce" && bounceTargetMode === "evenly"
-            ? groups.map((_, index) =>
-                groups.slice(0, index).reduce((total, previousGroup) => total + previousGroup.hits, 0)
-            )
+            ? groups.map((_, index) => groups.slice(0, index).reduce((total, group) => total + group.hits, 0))
             : []
+
         const segments = groups.flatMap((group, groupIndex) => {
             const allocations = attackTargetType === "bounce"
-                ? getBounceHitAllocations(
-                    group.hits,
-                    enemies,
-                    activeEnemyIndex,
-                    bounceTargetMode,
-                    groupHitOffsets[groupIndex] ?? 0
-                )
+                ? getBounceHitAllocations(group.hits, enemies, activeEnemyIndex, bounceTargetMode, groupHitOffsets[groupIndex] ?? 0)
                 : [{ index: activeEnemyIndex, hits: group.hits }]
             return allocations.map(({ index, hits }) => {
                 const target = enemies[index] ?? enemy
+                const toughness = damageType === "superBreak" && attackTargetType === "bounce"
+                    ? group.toughnessReduction
+                    : numberValue(toughnessReduction)
                 return {
                     ...group,
                     id: `${group.id}-${index}`,
                     hits,
                     targetName: target.name || "Enemigo",
-                    result: calculateDamage({
-                        ...createSharedInput(target),
-                        skillMultiplier: group.multiplier,
-                        toughnessReduction:
-                            damageType === "superBreak" && attackTargetType === "bounce"
-                                ? group.toughnessReduction
-                                : numberValue(toughnessReduction),
-                    }),
+                    result: calculateDamage(buildDamageInput(damageContext, target, group.multiplier, toughness)),
                 }
             })
         })
         const firstResult = segments[0]?.result
         if (!firstResult) return null
 
-        const total = segments.reduce(
+        const total = segments.reduce<DamageAttackResult["total"]>(
             (accumulator, segment) => ({
                 ...accumulator,
                 baseDamage: accumulator.baseDamage + segment.result.baseDamage * segment.hits,
@@ -304,73 +200,33 @@ export default function DamageCalculatorPage() {
 
         return { total, segments }
     }, [
-        hasAttacked, chosenMember, memberStats, skillMultiplier, enemy, enemies, activeEnemyIndex,
-        attackElement, attackCategory, attackStat, damageType, punchline, certifiedBanger,
-        hasCertifiedBanger, toughnessReduction, toughnessEfficiency,
-        attackTargetType, bounceTargetMode, hitGroups,
+        hasAttacked, damageContext, skillMultiplier, enemy, enemies, activeEnemyIndex,
+        toughnessReduction, damageType, attackTargetType, bounceTargetMode, hitGroups,
     ])
 
     const affectedEnemyResults = useMemo(() => {
-        if (!hasAttacked || !chosenMember || !memberStats) return []
+        if (!hasAttacked || !damageContext) return []
         if (attackTargetType !== "blast" && attackTargetType !== "aoe") return []
 
-        const character = chosenMember.build.character
-        const targets = enemies
+        return enemies
             .map((item, index) => ({ item, index }))
-            .filter(
-                ({ index }) =>
-                    index !== activeEnemyIndex &&
-                    (attackTargetType === "aoe" ||
-                        (attackTargetType === "blast" && Math.abs(index - activeEnemyIndex) === 1))
+            .filter(({ index }) =>
+                index !== activeEnemyIndex &&
+                (attackTargetType === "aoe" || (attackTargetType === "blast" && Math.abs(index - activeEnemyIndex) === 1))
             )
-
-        return targets.map(({ item, index }) => {
-            const calc = calculateDamage({
-                damageType,
-                baseStat: getStatValue(attackStat, character, memberStats),
-                damageBonus: memberStats.dmg,
-                elementalDamageBonus: memberStats.elementalDmg[attackElement],
-                typeDamageBonus: memberStats.typeDamage[attackCategory],
-                originalDmg: memberStats.originalDmg,
-                critRate: memberStats.propCrit,
-                critDamage: memberStats.dmgCrit,
-                attackerLevel: Number(character.lvl) || 80,
-                enemyLevel: item.lvl,
-                enemyResistance: getEnemyElementalResistance(item, attackElement),
-                resistancePenetration: memberStats.penRes,
-                defenseReduction: (item.defenseReduction ?? 0) + memberStats.redDef,
-                defenseIgnore: memberStats.redDef ?? 0,
-                vulnerability: (item.vulnerability ?? 0) + memberStats.vul,
-                mitigation: item.mitigation ?? 0,
-                toughnessBroken: item.toughnessBroken ?? false,
-                elation: memberStats.elation,
-                merrymake: memberStats.merrymake,
-                punchline: numberValue(punchline),
-                certifiedBanger: numberValue(certifiedBanger),
-                hasCertifiedBanger,
-                toughnessReduction: numberValue(toughnessReduction),
-                toughnessEfficiency: numberValue(toughnessEfficiency),
-                breakEffect: memberStats.breakEffect,
-                breakDamage: memberStats.breakDamage,
-                superBreakDamage: memberStats.superBreakDamage,
-                skillMultiplier:
-                    attackTargetType === "blast"
-                        ? numberValue(skillMultiplier) * numberValue(adjacentSkillMultiplier) * 0.01
-                        : numberValue(skillMultiplier),
+            .map(({ item, index }) => {
+                const skill = attackTargetType === "blast"
+                    ? numberValue(skillMultiplier) * numberValue(adjacentSkillMultiplier) * 0.01
+                    : numberValue(skillMultiplier)
+                return {
+                    index,
+                    enemy: item,
+                    result: calculateDamage(buildDamageInput(damageContext, item, skill, numberValue(toughnessReduction))),
+                }
             })
-
-            return {
-                index,
-                enemy: item,
-                result: calc,
-            }
-        })
     }, [
-        hasAttacked, chosenMember, memberStats, enemies, activeEnemyIndex,
-        attackTargetType, damageType, attackStat, attackElement, attackCategory,
-        punchline, certifiedBanger, hasCertifiedBanger,
-        toughnessReduction, toughnessEfficiency, skillMultiplier,
-        adjacentSkillMultiplier,
+        hasAttacked, damageContext, enemies, activeEnemyIndex, attackTargetType,
+        toughnessReduction, skillMultiplier, adjacentSkillMultiplier,
     ])
 
     const isMultiTargetAttack = attackTargetType === "blast" || attackTargetType === "aoe"
@@ -422,9 +278,17 @@ export default function DamageCalculatorPage() {
     }
 
     const handleTeamLoaded = (_team: StoredTeam, firstLoadedCharacterId: number) => {
+        setSelectionMode("team")
         setSelectedMemberId(String(firstLoadedCharacterId))
         const element = buildsById.get(firstLoadedCharacterId)?.character.element
         if (element !== null && element !== undefined) setAttackElement(element)
+        setHasAttacked(false)
+    }
+
+    const handleCharacterSelected = (characterId: number | undefined, element: Element | null) => {
+        if (characterId === undefined) return
+        setSelectedCharacterId(String(characterId))
+        if (element !== null) setAttackElement(element)
         setHasAttacked(false)
     }
 
@@ -561,7 +425,7 @@ export default function DamageCalculatorPage() {
         )
     }
 
-    if (teamMembers.length === 0 && teams.length === 0) {
+    if (savedCharacters.length === 0 && teams.length === 0) {
         return (
             <main className="mx-auto flex flex-col min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
 
@@ -569,9 +433,9 @@ export default function DamageCalculatorPage() {
                     <CardHeader>
                         <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
 
-                        <CardTitle className="text-xl">No hay personajes en tu equipo</CardTitle>
+                        <CardTitle className="text-xl">No hay personajes guardados</CardTitle>
                         <CardDescription>
-                            Agrega personajes a un equipo para usar la calculadora de daño.
+                            Guarda un personaje o crea un equipo para usar la calculadora de daño.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -592,7 +456,7 @@ export default function DamageCalculatorPage() {
                     <div>
                         <h1 className="text-2xl font-semibold">Calculadora de daño</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Simula el daño de una habilidad con las estadísticas y buffs de tu equipo.
+                            Simula el daño de una habilidad con una build guardada o las estadísticas y buffs de tu equipo.
                         </p>
                     </div>
                 </div>
@@ -602,24 +466,61 @@ export default function DamageCalculatorPage() {
                 <section className="rounded-2xl border bg-muted/40 p-4 md:p-6">
                     <div className="mb-4 flex items-center gap-2">
                         <CrosshairIcon size={22} className="text-primary" />
-                        <h2 className="text-lg font-semibold">Equipo y ataque</h2>
+                        <h2 className="text-lg font-semibold">Personaje o equipo y ataque</h2>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Field label="Equipo seleccionado">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsLoadTeamOpen(true)}
-                                disabled={isLoading}
-                                className="w-full justify-between font-normal text-foreground"
+                        <Field label="Calcular con">
+                            <Select
+                                value={selectionMode}
+                                onValueChange={(value) => {
+                                    const nextMode = value as "character" | "team"
+                                    setSelectionMode(nextMode)
+                                    if (nextMode === "character" && selectedCharacter?.character.element != null) {
+                                        setAttackElement(selectedCharacter.character.element)
+                                    }
+                                    setHasAttacked(false)
+                                }}
                             >
-                                <span className="truncate">
-                                    {activeTeam?.name ?? "Seleccionar equipo..."}
-                                </span>
-                                <FolderOpenIcon size={18} className="shrink-0 text-muted-foreground" />
-                            </Button>
+                                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="character">Un personaje</SelectItem>
+                                    <SelectItem value="team">Un equipo</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
+
+                        {selectionMode === "team" ? (
+                            <Field label="Equipo seleccionado">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setIsLoadTeamOpen(true)}
+                                    disabled={isLoading}
+                                    className="w-full justify-between font-normal text-foreground"
+                                >
+                                    <span className="truncate">
+                                        {activeTeam?.name ?? "Seleccionar equipo..."}
+                                    </span>
+                                    <FolderOpenIcon size={18} className="shrink-0 text-muted-foreground" />
+                                </Button>
+                            </Field>
+                        ) : (
+                            <Field label="Personaje seleccionado">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setIsCharacterModalOpen(true)}
+                                    disabled={isLoading || savedCharacters.length === 0}
+                                    className="w-full justify-between font-normal text-foreground"
+                                >
+                                    <span className="truncate">
+                                        {selectedCharacter ? getCharacterName(selectedCharacter) : "Seleccionar personaje..."}
+                                    </span>
+                                    <UserCircleIcon size={18} className="shrink-0 text-muted-foreground" />
+                                </Button>
+                            </Field>
+                        )}
 
                         <Field label="Tipo de daño">
                             <Select value={damageType} onValueChange={(value) => setDamageType(value as DamageType)}>
@@ -872,9 +773,9 @@ export default function DamageCalculatorPage() {
                         </div>
                     )}
 
-                        {teamMembers.length > 0 ? (
+                        {selectionMode === "team" && teamMembers.length > 0 ? (
                             <>
-                        
+
                             <p className="text-sm mt-3">Personaje que ataca</p>
                             <div className="flex flex-wrap gap-2">
                                 {teamMembers.map((member) => (
@@ -891,9 +792,13 @@ export default function DamageCalculatorPage() {
                                 ))}
                             </div>
                             </>
-                        ) : (
+                        ) : selectionMode === "team" ? (
                             <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
                                 Selecciona un equipo
+                            </p>
+                        ) : (
+                            <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
+                                {chosenMember ? `Personaje que ataca: ${chosenMember.name}` : "Selecciona un personaje guardado"}
                             </p>
                         )}
 
@@ -1106,6 +1011,13 @@ export default function DamageCalculatorPage() {
                 open={isLoadTeamOpen}
                 onOpenChange={setIsLoadTeamOpen}
                 onTeamSelect={handleTeamLoaded}
+            />
+            <TeamCharacterModal
+                open={isCharacterModalOpen}
+                onOpenChange={setIsCharacterModalOpen}
+                characters={savedCharacters}
+                onSelect={(character) => handleCharacterSelected(character.id, character.character.element)}
+                description="Elige la build guardada que quieres usar para calcular el daño."
             />
         </main>
     )

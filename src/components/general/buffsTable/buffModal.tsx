@@ -439,9 +439,10 @@ interface ModalProps {
     error: string
     buffToEdit?: BuffData
     setBuffToEdit: (buff: BuffData | undefined) => void
+    fixedOrigin?: Origen
 }
 
-export default function Modal({ onSubmit, openModal, setOpenModal, error, buffToEdit, setBuffToEdit }: ModalProps) {
+export default function Modal({ onSubmit, openModal, setOpenModal, error, buffToEdit, setBuffToEdit, fixedOrigin }: ModalProps) {
     const type = buffToEdit ? "edit" : "add"
     const handleOpenChange = (open: boolean) => {
         setOpenModal(open)
@@ -467,6 +468,7 @@ export default function Modal({ onSubmit, openModal, setOpenModal, error, buffTo
                     type={type}
                     error={error}
                     buffToEdit={buffToEdit}
+                    fixedOrigin={fixedOrigin}
                 />
             </DialogContent>
         </Dialog>
