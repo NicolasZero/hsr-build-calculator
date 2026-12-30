@@ -6,9 +6,14 @@ import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next';
 import { toast } from "sonner"
 import BaseData from '@/components/characterBuilder/baseData'
+import EquippedBuffsSection from '@/components/characterBuilder/equippedBuffsSection'
 import RelicSelector from '@/components/characterBuilder/relicSelector'
 import BuffsSelector from '@/components/general/buffsSelector'
 import TeamCharacterModal from '@/components/myTeam/teamCharacterModal'
+import RelicPickerModal from '@/components/relic/relicPickerModal'
+import { getEquippedRelicSet } from '@/lib/relicBuild'
+import { guardarConoLuz, guardarReliquia } from '@/lib/indexedDB'
+import { createDefaultRelics } from '@/const/relicStats'
 
 const TotalStats = lazy(() => import('@/components/characterBuilder/characterStats'))
 
@@ -20,12 +25,21 @@ export default function TeamBuilderPage() {
     const {
         character,
         characterId,
+        lightCones,
+        savedRelicSets,
+        editCharacter,
+        setRelics,
         loadCharacter,
         saveCharacter,
         resetCharacter,
+        refreshLightCones,
+        refreshRelicSets,
         isDirty,
     } = useCharacter()
     const { savedCharacters } = useTeam()
+    const equippedLightCone = lightCones.find((lightCone) => lightCone.id === character.lightConeId)
+    const equippedRelicSet = getEquippedRelicSet(character, savedRelicSets)
+    const [isRelicPickerOpen, setIsRelicPickerOpen] = useState(false)
 
     type SaveType = 'Updated' | 'SavedNew' | 'Saved'
 
@@ -73,6 +87,40 @@ export default function TeamBuilderPage() {
         }
     }
 
+    const handleToggleLightConeBuffStatus = async (buffId: string) => {
+        if (!equippedLightCone) return
+
+        try {
+            await guardarConoLuz({
+                ...equippedLightCone,
+                buffs: equippedLightCone.buffs.map((buff) =>
+                    buff.id === buffId ? { ...buff, status: !buff.status } : buff
+                ),
+            })
+            await refreshLightCones()
+        } catch (error) {
+            console.error("No se pudo cambiar el estado del buff del cono:", error)
+            toast.error("No se pudo cambiar el estado del buff.")
+        }
+    }
+
+    const handleToggleRelicSetBuffStatus = async (buffId: string) => {
+        if (!equippedRelicSet) return
+
+        try {
+            await guardarReliquia({
+                ...equippedRelicSet,
+                buffs: equippedRelicSet.buffs.map((buff) =>
+                    buff.id === buffId ? { ...buff, status: !buff.status } : buff
+                ),
+            })
+            await refreshRelicSets()
+        } catch (error) {
+            console.error("No se pudo cambiar el estado del buff del set:", error)
+            toast.error("No se pudo cambiar el estado del buff.")
+        }
+    }
+
     return (
         <main className='flex flex-col gap-6 mt-4 px-4 md:px-8 max-w-7xl mx-auto w-full'>
             {/* Barra superior de gestión y carga de personajes */}
@@ -99,9 +147,10 @@ export default function TeamBuilderPage() {
                         variant='outline'
                         onClick={() => setIsCharacterModalOpen(true)}
                         className='shadow-xs'
+                        disabled={savedCharacters.length < 1}
                     >
                         <FolderOpenIcon size={18} />
-                        <span>{t('buttons.registered')}</span>
+                        <span>{t('buttons.load')}</span>
                         {savedCharacters.length > 0 && (
                             <span className='ml-1 px-1.5 py-0.2 text-[11px] font-semibold dark:bg-cyan-950 bg-purple-100 text-primary '>
                                 {savedCharacters.length}
@@ -124,9 +173,73 @@ export default function TeamBuilderPage() {
             {/* Formulario principal */}
             <BaseData />
 
+            <section className="border bg-muted/40 px-4 py-4">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div>
+                        <h2 className="text-xl font-semibold text-primary">Set de reliquias equipado</h2>
+                        <p className="text-sm text-muted-foreground">
+                            El set guardado carga sus estadísticas aquí; al desequiparlo, el área queda vacía.
+                        </p>
+                        {equippedRelicSet ? (
+                            <p className="mt-1 text-sm font-medium">{equippedRelicSet.name}</p>
+                        ) : character.relicSetId !== undefined ? (
+                            <p className="mt-1 text-sm text-destructive">
+                                El set equipado ya no está disponible. Selecciona otro o quita la selección.
+                            </p>
+                        ) : (
+                            <p className="mt-1 text-sm text-muted-foreground">Sin set equipado</p>
+                        )}
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
+                        {equippedRelicSet ? "Cambiar set" : "Equipar set"}
+                    </Button>
+                </div>
+                <RelicPickerModal
+                    open={isRelicPickerOpen}
+                    onOpenChange={setIsRelicPickerOpen}
+                    relics={savedRelicSets}
+                    onSelect={(relicSet) => {
+                        editCharacter({
+                            name: "relicSetId",
+                            value: relicSet?.id,
+                        })
+                        setRelics(relicSet
+                            ? {
+                                setName: relicSet.name,
+                                relics: relicSet.mainStats.map((stat) => ({ ...stat })),
+                                subStats: relicSet.subStats.map((stat) => ({ ...stat })),
+                            }
+                            : createDefaultRelics())
+                    }}
+                    title="Equipar set de reliquias"
+                    description="Elige un set guardado para aplicar sus stats y buffs a este personaje."
+                    emptyDescription="Registra un set de reliquias para poder equiparlo."
+                    includeEmptyOption
+                />
+            </section>
+
             <RelicSelector className='bg-muted/40 px-4 py-2 border' />
 
             <BuffsSelector className='bg-muted/40 px-4 py-2 border' />
+
+            <EquippedBuffsSection
+                title="Buffs del cono equipado"
+                buffs={equippedLightCone?.buffs ?? []}
+                onToggleStatus={equippedLightCone ? (buffId) => void handleToggleLightConeBuffStatus(buffId) : undefined}
+                emptyMessage={equippedLightCone
+                    ? `${equippedLightCone.name} no tiene buffs registrados.`
+                    : "Equipa un cono de luz para ver sus buffs."}
+            />
+            <EquippedBuffsSection
+                title="Buffs del set de reliquias equipado"
+                buffs={equippedRelicSet?.buffs ?? []}
+                onToggleStatus={equippedRelicSet ? (buffId) => void handleToggleRelicSetBuffStatus(buffId) : undefined}
+                emptyMessage={equippedRelicSet
+                    ? `${equippedRelicSet.name} no tiene buffs registrados.`
+                    : character.relicSetId !== undefined
+                        ? "El set equipado ya no está disponible."
+                        : "Equipa un set de reliquias para ver sus buffs."}
+            />
 
             <Suspense fallback={<div>Cargando gráfico...</div>}>
                 <TotalStats className="bg-muted/40 px-4 py-2 border" />

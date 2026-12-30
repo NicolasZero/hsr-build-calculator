@@ -10,6 +10,7 @@ export interface SavedLightCone {
     def: number;
     spd: number;
     path: PlayablePath;
+    level: number;
     buffs: BuffData[];
     createdAt?: number;
     updatedAt?: number;

@@ -1,4 +1,4 @@
-import type { Element } from "@/schema/statsData"
+import type { Element, PlayablePath } from "@/schema/statsData"
 
 export interface Character {
     id?: number;
@@ -9,7 +9,9 @@ export interface Character {
     spd: number | string;
     def: number | string;
     element: Element | null;
+    path: PlayablePath | null;
     lightConeId?: number;
+    relicSetId?: number;
     maxEnergy: number | string;
     image: Blob | null;
 }

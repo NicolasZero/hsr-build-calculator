@@ -371,6 +371,7 @@ export const guardarConoLuz = async (lightCone: SavedLightCone): Promise<StoredL
             def: Number.isFinite(lightCone.def) ? lightCone.def : 0,
             spd: lightCone.spd,
             path: lightCone.path,
+            level: lightCone.level,
             buffs: (lightCone.buffs ?? []).map((buff) => ({ ...buff })),
             createdAt: existing?.createdAt ?? lightCone.createdAt ?? now,
             updatedAt: now,
@@ -540,6 +541,7 @@ export const importarDatos = async (
     // Si reemplaza o fusiona, mapeamos ids de personajes para reasignar ids a los equipos
     const characterIdMap = new Map<number, number>()
     const lightConeIdMap = new Map<number, number>()
+    const relicIdMap = new Map<number, number>()
 
     if (Array.isArray(data.lightCones) && data.lightCones.length > 0) {
         for (const lightCone of data.lightCones) {
@@ -558,7 +560,10 @@ export const importarDatos = async (
         for (const relic of data.relics) {
             const relicToSave: SavedRelic = { ...relic }
             if (mode === "merge") delete relicToSave.id
-            await guardarReliquia(relicToSave)
+            const saved = await guardarReliquia(relicToSave)
+            if (typeof relic.id === "number") {
+                relicIdMap.set(relic.id, saved.id)
+            }
             importedRelics++
         }
     }
@@ -566,12 +571,16 @@ export const importarDatos = async (
     for (const charBuild of data.characters) {
         const oldId = charBuild.id
         const equippedLightConeId = charBuild.character.lightConeId
+        const equippedRelicSetId = charBuild.character.relicSetId
         const toSave: SavedCharacterBuild = {
             ...charBuild,
             character: {
                 ...charBuild.character,
                 ...(typeof equippedLightConeId === "number" && lightConeIdMap.has(equippedLightConeId)
                     ? { lightConeId: lightConeIdMap.get(equippedLightConeId) }
+                    : {}),
+                ...(typeof equippedRelicSetId === "number" && relicIdMap.has(equippedRelicSetId)
+                    ? { relicSetId: relicIdMap.get(equippedRelicSetId) }
                     : {}),
             },
             ...(mode === "replace" ? { id: charBuild.id } : {}),

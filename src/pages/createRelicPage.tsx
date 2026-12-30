@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
-import { FloppyDiskIcon, PencilIcon } from "@phosphor-icons/react"
+import { useLocation } from "react-router"
+import { FloppyDiskIcon, FolderOpenIcon, PencilIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
+import { useCharacter } from "@/contexts/teamContext"
 import { Button } from "@/components/ui/button"
 import RelicSelector from "@/components/characterBuilder/relicSelector"
 import BuffsSelector from "@/components/general/buffsSelector"
@@ -18,16 +20,37 @@ const initialForm = (): SavedRelic => ({
 })
 
 export default function CreateRelicPage() {
-    const [form, setForm] = useState(initialForm)
+    const { refreshRelicSets } = useCharacter()
+    const location = useLocation()
+    const relicToEdit = (location.state as { relic?: StoredRelic } | null)?.relic
+    const [form, setForm] = useState<SavedRelic>(() => relicToEdit
+        ? {
+            ...relicToEdit,
+            mainStats: relicToEdit.mainStats.map((stat) => ({ ...stat })),
+            subStats: relicToEdit.subStats.map((stat) => ({ ...stat })),
+            buffs: relicToEdit.buffs.map((buff) => ({ ...buff })),
+        }
+        : initialForm())
     const [relics, setRelics] = useState<StoredRelic[]>([])
     const [isSaving, setIsSaving] = useState(false)
     const [isRelicPickerOpen, setIsRelicPickerOpen] = useState(false)
+
+    function loadRelic(relic: StoredRelic) {
+        setForm({
+            ...relic,
+            mainStats: relic.mainStats.map((stat) => ({ ...stat })),
+            subStats: relic.subStats.map((stat) => ({ ...stat })),
+            buffs: relic.buffs.map((buff) => ({ ...buff })),
+        })
+    }
 
     useEffect(() => {
         let isActive = true
         obtenerReliquias()
             .then((records) => {
-                if (isActive) setRelics(records)
+                if (isActive) {
+                    setRelics(records)
+                }
             })
             .catch((error: unknown) => {
                 console.error("No se pudieron cargar las reliquias", error)
@@ -75,6 +98,7 @@ export default function CreateRelicPage() {
                 ...form,
                 name: form.name.trim(),
             })
+            await refreshRelicSets()
             setRelics((current) => current.some((relic) => relic.id === saved.id)
                 ? current.map((relic) => relic.id === saved.id ? saved : relic)
                 : [saved, ...current])
@@ -93,6 +117,7 @@ export default function CreateRelicPage() {
     const deleteRelic = async (relic: StoredRelic) => {
         try {
             await eliminarReliquia(relic.id)
+            await refreshRelicSets()
             setRelics((current) => current.filter((entry) => entry.id !== relic.id))
             if (form.id === relic.id) {
                 setForm(initialForm())
@@ -104,15 +129,6 @@ export default function CreateRelicPage() {
         }
     }
 
-    const loadRelic = (relic: StoredRelic) => {
-        setForm({
-            ...relic,
-            mainStats: relic.mainStats.map((stat) => ({ ...stat })),
-            subStats: relic.subStats.map((stat) => ({ ...stat })),
-            buffs: relic.buffs.map((buff) => ({ ...buff })),
-        })
-    }
-
     const selectorValue: RelicData = {
         setName: form.name || undefined,
         relics: form.mainStats,
@@ -121,15 +137,21 @@ export default function CreateRelicPage() {
 
     return (
         <main className="flex flex-col gap-6 mt-4 px-4 md:px-8 max-w-7xl mx-auto w-full">
-            <header className="p-4 bg-muted/40 border">
-                <div className="flex items-center gap-2 text-2xl">
-                    <PencilIcon className="text-primary" />
-                    <h1 className="font-semibold">Registrar reliquia</h1>
+            <header className="flex max-sm:flex-col justify-between items-center gap-2 p-4 bg-muted/40 border">
+                <div>
+                    <div className="flex items-center gap-2 text-2xl">
+                        <PencilIcon className="text-primary" />
+                        <h1 className="font-semibold">Registrar reliquia</h1>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Guarda las estadísticas y los buffs propios de la reliquia.</p>
                 </div>
-                <p className="text-sm text-muted-foreground">Guarda las estadísticas y los buffs propios de la reliquia.</p>
+                <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
+                    <FolderOpenIcon size={18} />
+                    Cargar reliquia
+                </Button>
             </header>
 
-            <section className="bg-muted/40 px-4 py-4 border flex flex-col gap-5">
+            <section className="bg-muted/40 px-4 pb-4 border flex flex-col gap-5">
                 <form id="relic-form" onSubmit={saveRelic} />
                 <RelicSelector
                     value={selectorValue}
@@ -139,7 +161,7 @@ export default function CreateRelicPage() {
 
             <BuffsSelector
                 className="bg-muted/40 px-4 py-4 border"
-                title="Buffs propios de la reliquia"
+                title="Buffs del Artefacto y Ornamento"
                 fixedOrigin="setBonus"
                 buffs={form.buffs}
                 onBuffsChange={updateBuffs}
@@ -157,25 +179,15 @@ export default function CreateRelicPage() {
                 </Button>
             </div>
 
-            <section className="border bg-muted/40 px-4 py-4">
-                <div className="flex items-center justify-between gap-4">
-                    <div>
-                        <h2 className="text-xl font-semibold text-primary">Reliquias registradas ({relics.length})</h2>
-                        <p className="text-sm text-muted-foreground">Selecciona una reliquia guardada para editarla.</p>
-                    </div>
-                    <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
-                        <PencilIcon size={18} />
-                        Cargar reliquia
-                    </Button>
-                </div>
-                <RelicPickerModal
-                    open={isRelicPickerOpen}
-                    onOpenChange={setIsRelicPickerOpen}
-                    relics={relics}
-                    onSelect={loadRelic}
-                    onDelete={(relic) => void deleteRelic(relic)}
-                />
-            </section>
+            <RelicPickerModal
+                open={isRelicPickerOpen}
+                onOpenChange={setIsRelicPickerOpen}
+                relics={relics}
+                onSelect={(relic) => {
+                    if (relic) loadRelic(relic)
+                }}
+                onDelete={(relic) => void deleteRelic(relic)}
+            />
         </main>
     )
 }

@@ -2,7 +2,7 @@ import { ModeToggle } from "@/components/layout/mode-toggle";
 import { useState, useEffect, useRef } from "react";
 import { NavLink } from "react-router";
 import { ListIcon, XIcon, GearIcon, ShootingStarIcon } from "@phosphor-icons/react";
-// import LanguageSelector from "@/components/layout/lenguageSelector";
+import LanguageSelector from "@/components/layout/lenguageSelector";
 import { useTranslation } from 'react-i18next';
 import logo from '@/assets/ibuki_doro.png'
 import { Button } from "../ui/button";
@@ -42,8 +42,8 @@ export default function Header() {
     const publicLinks = [
         { name: t("header.builder"), path: "/" },
         { name: t("header.dataBank"), path: "/data-bank" },
-        { name: t("baseStats.lightCone", { ns: "builder" }), path: "/light-cones" },
-        { name: t("relics.title", { ns: "builder" }), path: "/relics" },
+        // { name: "Conos", path: "/light-cones" },
+        // { name: "Relquias", path: "/relics" },
         { name: t("header.teams"), path: "/teams" },
         { name: t("header.dmg"), path: "/dmg-calc" },
         { name: t("header.speed"), path: "/speed-calc" },
@@ -96,7 +96,7 @@ export default function Header() {
                         </Button>
                     </NavLink>
                     {/* Para el desarrollo, luego se puede comentar o borrar */}
-                    {/* <LanguageSelector /> */}
+                    <LanguageSelector />
                     <ModeToggle />
                 </div>
             </nav>

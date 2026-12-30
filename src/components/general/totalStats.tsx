@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next"
 import { Suspense, useState, lazy } from "react"
 import { Button } from "@/components/ui/button"
 import { MoreInfo } from "@/components/general/moreInfo"
+import { ELEMENTS } from "@/const/element"
+import { attackType } from "@/const/battleData"
 
 const StatsChart = lazy(() => import("@/components/general/statsChart"))
 
@@ -87,13 +89,40 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
 
                         if (item.buff === "dmg") {
                             const allDamage = totalDamage - total.dmg
+                            const elementalDamageItems = ELEMENTS
+                                .map((element) => ({
+                                    label: t(`elements.${element}`),
+                                    value: total.elementalDmg[element] ?? 0,
+                                }))
+                                // .filter((item) => item.value !== 0)
+                            const typeDamageItems = attackType
+                                .map((type) => ({
+                                    label: t(`battle.attackType.${type}`),
+                                    value: total.typeDamage[type] ?? 0,
+                                }))
+                                // .filter((item) => item.value !== 0)
+                            const individualDamageItems = [
+                                ...elementalDamageItems,
+                                ...typeDamageItems,
+                            ]
 
                             return (
-                                <li key={item.buff}>{t(`buffs.types.${item.buff}`)}: {bonusVal}% + {" "}
-                                    <span className="text-xs text-primary">
-                                        ({allDamage.toFixed(1)}%)
-                                    </span>
-                                    <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
+                                <li key={item.buff}>
+                                            {t(`buffs.types.${item.buff}`)}: {bonusVal}% {" "}
+                                            <span className="text-xs text-primary">
+                                                ({allDamage.toFixed(1)}%)
+                                            </span>
+                                            <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
+                                    <details className="text-sm text-muted-foreground">
+                                        <summary>Más info</summary>
+                                        <ul className="p-1 border border-dotted">
+                                            {individualDamageItems.map((damageItem) => (
+                                                <li key={damageItem.label}>
+                                                    {damageItem.label}: {damageItem.value.toFixed(1)}%
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
                                 </li>
                             )
                         }

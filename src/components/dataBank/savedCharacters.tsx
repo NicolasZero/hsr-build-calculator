@@ -103,14 +103,19 @@ export default function SavedCharactersPage() {
 
     return (
         <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:px-8">
-            <header className="border bg-muted/40 p-4">
-                <div className="flex items-center gap-2 text-2xl">
-                    <FolderUserIcon className="text-primary" />
-                    <h2 className=" font-semibold">Personajes registrados</h2>
+            <header className="flex flex-wrap justify-between items-center border bg-muted/40 p-4">
+                <div>
+                    <div className="flex items-center gap-2 text-2xl">
+                        <FolderUserIcon className="text-primary" />
+                        <h2 className=" font-semibold">Personajes registrados</h2>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Revisa, edita o elimina tus personajes guardados.
+                    </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                    Revisa, edita o elimina tus personajes guardados.
-                </p>
+                <Button type="button" onClick={() => navigate("/")}>
+                    + Registrar
+                </Button>
             </header>
 
             {error ? (
@@ -130,7 +135,7 @@ export default function SavedCharactersPage() {
                         Crea un personaje en el constructor para verlo aquí.
                     </p>
                     <Button type="button" className="mt-4" onClick={() => navigate("/")}>
-                        Ir al constructor
+                        Ir al registro de personaje
                     </Button>
                 </section>
             ) : (
@@ -170,8 +175,7 @@ export default function SavedCharactersPage() {
                     </section>
 
                     {filteredCharacters.length === 0 ? (
-                        <div className="border border-dashed p-10 text-center">
-                            {/* <UserCircleIcon size={44} className="mx-auto mb-3 text-muted-foreground" /> */}
+                        <div className="border border-dashed p-10 text-center">                          
                             <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
                             <h2 className="font-semibold">No se encontraron personajes</h2>
                             <p className="mt-1 text-sm text-muted-foreground">

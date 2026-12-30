@@ -429,18 +429,17 @@ export default function DamageCalculatorPage() {
         return (
             <main className="mx-auto flex flex-col min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
 
-                <Card className="w-full max-w-lg text-center">
+                <Card className="w-full max-w-lg text-center p-4">
                     <CardHeader>
                         <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
-
                         <CardTitle className="text-xl">No hay personajes guardados</CardTitle>
                         <CardDescription>
-                            Guarda un personaje o crea un equipo para usar la calculadora de daño.
+                            Guarda un personaje para usar la calculadora de daño.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button asChild>
-                            <Link to="/teams">Ir a equipos</Link>
+                            <Link to="/">Ir al constructor</Link>
                         </Button>
                     </CardContent>
                 </Card>
@@ -592,7 +591,7 @@ export default function DamageCalculatorPage() {
 
                         {attackTargetType !== "bounce" && (
                             <Field label={damageType === "superBreak" ? "Multiplicador de UltraRuptura" : "Multiplicador del ataque"}>
-                                <div className="relative flex items-center">
+                                <div className="relative">
                                     <Input
                                         type="number"
                                         min="0"
@@ -601,7 +600,7 @@ export default function DamageCalculatorPage() {
                                         onChange={(event) => setSkillMultiplier(event.target.value)}
                                         required
                                     />
-                                    <span className="absolute right-3 text-sm text-muted-foreground pointer-events-none">
+                                    <span className="absolute right-3 top-1.5 text-sm text-muted-foreground pointer-events-none">
                                         %
                                     </span>
                                 </div>
@@ -610,7 +609,7 @@ export default function DamageCalculatorPage() {
 
                         {attackTargetType === "blast" && (
                             <Field label="Multiplicador de adyacentes">
-                                <div className="relative flex items-center">
+                                <div className="relative">
                                     <Input
                                         type="number"
                                         min="0"
@@ -620,7 +619,7 @@ export default function DamageCalculatorPage() {
                                         onChange={(event) => setAdjacentSkillMultiplier(event.target.value)}
                                         required
                                     />
-                                    <span className="absolute right-3 text-sm text-muted-foreground pointer-events-none">
+                                    <span className="absolute right-3 top-1.5 text-sm text-muted-foreground pointer-events-none">
                                         %
                                     </span>
                                 </div>
@@ -971,8 +970,6 @@ export default function DamageCalculatorPage() {
                                     <li>Aumento de Daño Mult: x{result.total.damageBoostMultiplier?.toFixed(1)}</li>
                                 </>
                             )}
-
-                            {/* <li>Daño base: {displayNumber(result.total.baseDamage)}</li> */}
                             <li>Original DMG Mult: x{result.total.originalDmgMultiplier.toFixed(1)}</li>
                             <li>Defensa Mult: {(result.total.defenseMultiplier * 100).toFixed(1)}%</li>
                             <li>RES Elemental Mult: {result.total.effectiveResistance.toFixed(0)}% (x{result.total.resistanceMultiplier.toFixed(1)})</li>
@@ -996,9 +993,6 @@ export default function DamageCalculatorPage() {
                             )}
                         </ul>
                     </details>
-                    {/* <p className="mt-4 text-xs text-muted-foreground">
-                        Fórmula de daño basada en las mecánicas de HSR: incluye DEF, RES, vulnerabilidad, mitigación, multiplicador de firmeza rota y crítico.
-                    </p> */}
                 </section>
             )}
             <DamageHistory
@@ -1022,4 +1016,3 @@ export default function DamageCalculatorPage() {
         </main>
     )
 }
-

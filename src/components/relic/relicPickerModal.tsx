@@ -9,15 +9,23 @@ interface RelicPickerModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     relics: StoredRelic[]
-    onSelect: (relic: StoredRelic) => void
-    onDelete: (relic: StoredRelic) => void
+    onSelect: (relic: StoredRelic | undefined) => void
+    onDelete?: (relic: StoredRelic) => void
+    title?: string
+    description?: string
+    emptyDescription?: string
+    includeEmptyOption?: boolean
 }
 
 export default function RelicPickerModal({
     open,
     onOpenChange,
     relics,
-    onSelect
+    onSelect,
+    title = "Seleccionar reliquia",
+    description = "Elige una reliquia guardada para cargarla en el formulario y editarla.",
+    emptyDescription = "Guarda una reliquia antes de intentar editarla.",
+    includeEmptyOption = false,
 }: RelicPickerModalProps) {
     const [search, setSearch] = useState("")
     const filteredRelics = relics.filter((relic) =>
@@ -29,7 +37,7 @@ export default function RelicPickerModal({
         onOpenChange(nextOpen)
     }
 
-    const handleSelect = (relic: StoredRelic) => {
+    const handleSelect = (relic: StoredRelic | undefined) => {
         onSelect(relic)
         handleOpenChange(false)
     }
@@ -40,9 +48,9 @@ export default function RelicPickerModal({
                 <DialogHeader>
                     <div className="flex items-center gap-2">
                         <SparkleIcon size={22} className="text-primary" />
-                        <DialogTitle className="text-lg font-bold">Seleccionar reliquia</DialogTitle>
+                        <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
                     </div>
-                    <DialogDescription>Elige una reliquia guardada para cargarla en el formulario y editarla.</DialogDescription>
+                    <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
 
                 {relics.length > 0 && (
@@ -64,10 +72,20 @@ export default function RelicPickerModal({
                 )}
 
                 <div className="flex-1 space-y-2 overflow-y-auto py-1">
+                    {includeEmptyOption && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleSelect(undefined)}
+                            className="h-auto w-full justify-start p-3 text-left"
+                        >
+                            Sin set equipado
+                        </Button>
+                    )}
                     {relics.length === 0 ? (
                         <div className="border border-dashed px-4 py-10 text-center">
                             <p className="font-medium">No hay reliquias guardadas</p>
-                            <p className="mt-1 text-sm text-muted-foreground">Guarda una reliquia antes de intentar editarla.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{emptyDescription}</p>
                         </div>
                     ) : filteredRelics.length === 0 ? (
                         <p className="py-8 text-center text-sm text-muted-foreground">

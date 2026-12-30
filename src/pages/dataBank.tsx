@@ -3,22 +3,24 @@ import {
     ArrowLeftIcon,
     DiamondsFourIcon,
     FolderUserIcon,
-    LightbulbIcon,
+    FolderStarIcon,
     UsersThreeIcon,
 } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import SavedCharactersPage from "@/components/dataBank/savedCharacters"
 import SavedLightCone from "@/components/dataBank/savedLightCone"
+import SavedRelicsPage from "@/components/dataBank/savedRelics"
+import SavedTeamsPage from "@/components/dataBank/savedTeams"
 
 const dataSections = [
     { key: "characters", icon: FolderUserIcon, available: true },
-    { key: "teams", icon: UsersThreeIcon, available: false },
-    { key: "lightCones", icon: LightbulbIcon, available: true },
-    { key: "relics", icon: DiamondsFourIcon, available: false },
+    { key: "teams", icon: UsersThreeIcon, available: true },
+    { key: "lightCones", icon: FolderStarIcon, available: true },
+    { key: "relics", icon: DiamondsFourIcon, available: true },
 ] as const
 
-type ActiveDataSection = "characters" | "lightCones"
+type ActiveDataSection = "characters" | "teams" | "lightCones" | "relics"
 
 export default function DataBankPage() {
     const { t } = useTranslation()
@@ -27,7 +29,7 @@ export default function DataBankPage() {
     if (activeSection) {
         return (
             <>
-                <div className="mx-auto w-full max-w-7xl px-4 pt-4 md:px-8">
+                <div className="text-primary mx-auto w-full max-w-7xl px-4 pt-4 md:px-8">
                     <Button
                         type="button"
                         variant="ghost"
@@ -37,7 +39,15 @@ export default function DataBankPage() {
                         {t("dataBank.back")}
                     </Button>
                 </div>
-                {activeSection === "characters" ? <SavedCharactersPage /> : <SavedLightCone />}
+                {activeSection === "characters" ? (
+                    <SavedCharactersPage />
+                ) : activeSection === "teams" ? (
+                    <SavedTeamsPage />
+                ) : activeSection === "lightCones" ? (
+                    <SavedLightCone />
+                ) : (
+                    <SavedRelicsPage />
+                )}
             </>
         )
     }
@@ -62,13 +72,13 @@ export default function DataBankPage() {
                         variant="outline"
                         disabled={!available}
                         onClick={() => {
-                            if (key === "characters" || key === "lightCones") {
+                            if (key === "characters" || key === "teams" || key === "lightCones" || key === "relics") {
                                 setActiveSection(key)
                             }
                         }}
-                        className="h-full min-h-48 flex-col items-start justify-start gap-4 whitespace-normal p-5 text-left"
+                        className="h-full flex-col items-start justify-start hover:shadow-lg hover:shadow-primary gap-4 whitespace-normal p-5 text-left"
                     >
-                        <Icon size={32} weight="duotone" className="text-primary" aria-hidden="true" />
+                        <Icon weight="duotone" className="text-primary size-40 self-center" aria-hidden="true" />
                         <span className="flex flex-col items-start gap-1">
                             <span className="text-base font-semibold">
                                 {t(`dataBank.${key}`)}
@@ -77,7 +87,7 @@ export default function DataBankPage() {
                                 {t(`dataBank.${key}Description`)}
                             </span>
                             {!available && (
-                                <span className="mt-2 text-xs font-medium text-muted-foreground">
+                                <span className="mt-2 text-xs font-medium text-primary">
                                     {t("dataBank.comingSoon")}
                                 </span>
                             )}

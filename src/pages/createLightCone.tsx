@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
-import { FloppyDiskIcon, PencilIcon } from "@phosphor-icons/react"
+import { FloppyDiskIcon, FolderOpenIcon, PencilIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { useCharacter } from "@/contexts/teamContext"
@@ -15,6 +15,7 @@ import { eliminarConoLuz, guardarConoLuz, obtenerConosLuz } from "@/lib/indexedD
 import type { BuffData } from "@/schema/buffData"
 import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
 import type { PlayablePath } from "@/schema/statsData"
+import {MoreInfo} from "@/components/general/moreInfo"
 
 const initialForm = (): SavedLightCone => ({
     name: "",
@@ -25,6 +26,7 @@ const initialForm = (): SavedLightCone => ({
     spd: 0,
     path: "preservation",
     buffs: [],
+    level: 80
 })
 
 export default function CreateLightConePage() {
@@ -81,7 +83,7 @@ export default function CreateLightConePage() {
             toast.error("Ingresa el nombre del cono de luz.")
             return
         }
-        if ([form.hp, form.atk, form.def, form.spd].some((value) => !Number.isFinite(value) || value < 0)) {
+        if ([form.hp, form.atk, form.def, form.spd, form.level].some((value) => !Number.isFinite(value) || value < 0)) {
             toast.error("Las estadísticas base deben ser números válidos mayores o iguales a 0.")
             return
         }
@@ -130,7 +132,7 @@ export default function CreateLightConePage() {
 
     return (
         <main className="flex flex-col gap-6 mt-4 px-4 md:px-8 max-w-7xl mx-auto w-full">
-            <header className="flex justify-between items-center p-4 bg-muted/40 border">
+            <header className="flex max-sm:flex-col justify-between gap-2 items-center p-4 bg-muted/40 border">
                 <div>
                     <div className="flex items-center gap-2 text-2xl">
                         <PencilIcon className="text-primary" />
@@ -140,7 +142,7 @@ export default function CreateLightConePage() {
                 </div>
 
                 <Button type="button" variant="outline" onClick={() => setIsConePickerOpen(true)}>
-                    <PencilIcon size={18} />
+                    <FolderOpenIcon size={18} />
                     Cargar cono
                 </Button>
 
@@ -167,28 +169,29 @@ export default function CreateLightConePage() {
                                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                                 placeholder="Nombre del cono de luz"
                                 required
+                                name="light_cone_name"
                                 autoComplete="off"
                             />
                         </label>
                         <label className="text-sm">
                             HP base
-                            <Input type="number" min={0} step="any" value={form.hp} onChange={(event) => setForm((current) => ({ ...current, hp: Number(event.target.value) }))} required />
+                            <Input type="number" min={0} step="any" name="light_cone_hp" value={form.hp} onChange={(event) => setForm((current) => ({ ...current, hp: Number(event.target.value) }))} required />
                         </label>
                         <label className="text-sm">
                             ATQ base
-                            <Input type="number" min={0} step="any" value={form.atk} onChange={(event) => setForm((current) => ({ ...current, atk: Number(event.target.value) }))} required />
+                            <Input type="number" min={0} step="any" name="light_cone_atk" value={form.atk} onChange={(event) => setForm((current) => ({ ...current, atk: Number(event.target.value) }))} required />
                         </label>
                         <label className="text-sm">
                             DEF base
-                            <Input type="number" min={0} step="any" value={form.def} onChange={(event) => setForm((current) => ({ ...current, def: Number(event.target.value) }))} required />
+                            <Input type="number" min={0} step="any" name="light_cone_def" value={form.def} onChange={(event) => setForm((current) => ({ ...current, def: Number(event.target.value) }))} required />
                         </label>
                         <label className="text-sm">
                             VEL base
-                            <Input type="number" min={0} step="any" value={form.spd} onChange={(event) => setForm((current) => ({ ...current, spd: Number(event.target.value) }))} required />
+                            <Input type="number" min={0} step="any" name="light_cone_spd" value={form.spd} onChange={(event) => setForm((current) => ({ ...current, spd: Number(event.target.value) }))} required />
                         </label>
-                        <label className="text-sm col-span-2 md:col-span-1">
+                        <label className="text-sm">
                             Vía
-                            <Select value={form.path} onValueChange={(value) => setForm((current) => ({ ...current, path: value as PlayablePath }))}>
+                            <Select name="light_cone_path" value={form.path} onValueChange={(value) => setForm((current) => ({ ...current, path: value as PlayablePath }))}>
                                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {playablebPath.map((path) => (
@@ -196,6 +199,10 @@ export default function CreateLightConePage() {
                                     ))}
                                 </SelectContent>
                             </Select>
+                        </label>
+                        <label className="text-sm">
+                            Nivel
+                            <Input type="number" name="light_cone_lvl" min={1} step="any" value={form.level} onChange={(event) => setForm((current) => ({ ...current, level: Number(event.target.value) }))} required />
                         </label>
                     </div>
                 </section>

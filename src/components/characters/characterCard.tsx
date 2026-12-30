@@ -1,9 +1,9 @@
-import { CalendarBlankIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react"
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react"
 import type { SavedCharacterBuild } from "@/lib/indexedDB"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import CharacterImage from "@/components/characters/characterImage"
-// import { useTranslation } from "react-i18next"
+import { useTranslation } from "react-i18next"
 import { ElementsIcon } from "@/utils/elementsIcon"
 
 interface CharacterCardProps {
@@ -11,7 +11,6 @@ interface CharacterCardProps {
     isCurrent: boolean
     viewMode: "large" | "medium" | "small" | "list"
     formatRegistrationDate: (timestamp?: number) => string
-    // onView: (character: SavedCharacterBuild) => void
     onEdit: (character: SavedCharacterBuild) => void
     onDelete: (character: SavedCharacterBuild) => void
 }
@@ -20,14 +19,12 @@ export default function CharacterCard({
     character,
     isCurrent,
     viewMode,
-    formatRegistrationDate,
-    // onView,
+    // formatRegistrationDate,
     onEdit,
     onDelete,
 }: CharacterCardProps) {
     const isList = viewMode === "list"
-    // const { t } = useTranslation('stats');
-
+    const { t } = useTranslation('stats');
 
     if (isList) {
         return (
@@ -35,9 +32,9 @@ export default function CharacterCard({
                 <th scope="row" className="px-4 py-3 font-medium">
                     <span className="me-2">{character.name}</span>
                     {isCurrent && (
-                        <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-0.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
+                        <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-1.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
                             <span className="w-2 h-2 bg-amber-500 animate-pulse rounded-full" />
-                            Editando
+                            {/* Editando */}
                         </span>
                     )}
                 </th>
@@ -103,9 +100,8 @@ export default function CharacterCard({
             )}
             {viewMode == "large" && (
                 <CardContent>
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CalendarBlankIcon size={20} />
-                        <span className="hidden ms:inline">Registrado:</span>{formatRegistrationDate(character.createdAt)}
+                    <p className="text-sm text-muted-foreground">
+                       {t(`path.${character.character.path}`)}
                     </p>
                 </CardContent>
             )}

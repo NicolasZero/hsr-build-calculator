@@ -15,19 +15,5 @@
         "title": "Build Calculator",
         "description": "Calculate the best builds for your characters"
     },
-    "dataBank": {
-        "title": "Data bank",
-        "description": "Browse and manage the data you have saved on this device.",
-        "characters": "Characters",
-        "charactersDescription": "Review, edit, and organize your saved characters.",
-        "teams": "Teams",
-        "teamsDescription": "Browse your saved teams.",
-        "lightCones": "Light cones",
-        "lightConesDescription": "Explore your saved light cones.",
-        "relics": "Relics",
-        "relicsDescription": "Browse your saved relics.",
-        "comingSoon": "Coming soon",
-        "back": "Back to data bank"
-    },
     "loading": "Loading..."
 }

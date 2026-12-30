@@ -39,13 +39,15 @@ function LightConeImage({ lightCone, viewMode }: { lightCone: StoredLightCone; v
     const imageUrl = useBlobUrl(lightCone.image)
 
     return (
-        <div className={`flex items-center justify-center overflow-hidden bg-muted ${viewMode === "large" ? "aspect-4/3" : "aspect-square"}`}>
+        <>
             {imageUrl ? (
-                <img src={imageUrl} alt={lightCone.name} className="h-full w-full object-contain" />
+                <img src={imageUrl} alt={lightCone.name} className={`h-full w-full object-contain ${viewMode === "large" ? "aspect-4/3" : "aspect-square"}`} />
             ) : (
-                <LargeViewIcon size={viewMode === "small" ? 28 : 48} className="text-muted-foreground" />
+                <div className={`flex items-center justify-center bg-muted ${viewMode === "large" ? "aspect-4/3" : "aspect-square"}`}>
+                    <LargeViewIcon size={viewMode === "small" ? 28 : 48} className="text-muted-foreground" />
+                </div>
             )}
-        </div>
+        </>
     )
 }
 
@@ -78,7 +80,7 @@ function LightConeCard({
                 <td className="px-4 py-3">
                     <span>{pathName}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
-                        HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"} · DEF {lightCone.def || "—"} · VEL {lightCone.spd || "—"}
+                        LV {lightCone.level || "—"} · HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"} · DEF {lightCone.def || "—"}
                     </span>
                 </td>
                 <td className="px-4 py-3">
@@ -112,23 +114,19 @@ function LightConeCard({
             <LightConeImage lightCone={lightCone} viewMode={viewMode} />
             {(viewMode === "large" || viewMode === "medium") && (
                 <CardHeader className="max-sm:px-2">
-                    <CardTitle className="flex flex-col gap-1">
+                    <CardTitle>
                         <span className="truncate">{lightCone.name}</span>
-                        <span className="text-sm font-normal text-muted-foreground">{pathName}</span>
+                        <p className="text-sm font-normal text-muted-foreground">{pathName}</p>
                     </CardTitle>
                 </CardHeader>
             )}
             {viewMode === "large" && (
-                <CardContent className="space-y-2">
+                <CardContent>
                     <p className="text-sm text-muted-foreground">
-                        HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"}
+                        LV {lightCone.level || "—"} · HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"} · DEF {lightCone.def || "—"}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                        DEF {lightCone.def || "—"} · VEL {lightCone.spd || "—"}
-                    </p>
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CalendarBlankIcon size={18} />
-                        Registrado: {formatRegistrationDate(lightCone.createdAt)}
+                    <p className="mt-1 flex items-center text-sm text-muted-foreground">
+                        <CalendarBlankIcon size={18} /> {formatRegistrationDate(lightCone.createdAt)}
                     </p>
                 </CardContent>
             )}
@@ -234,14 +232,19 @@ export default function SavedLightCone() {
 
     return (
         <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:px-8">
-            <header className="border bg-muted/40 p-4">
-                <div className="flex items-center gap-2 text-2xl">
-                    <LightbulbIcon className="text-primary" />
-                    <h2 className="font-semibold">Conos de luz registrados</h2>
+            <header className="flex flex-wrap justify-between items-center border bg-muted/40 p-4">
+                <div>
+                    <div className="flex items-center gap-2 text-2xl">
+                        <LightbulbIcon className="text-primary" />
+                        <h2 className="font-semibold">Conos de luz registrados</h2>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Revisa, edita o elimina tus conos de luz guardados.
+                    </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                    Revisa, edita o elimina tus conos de luz guardados.
-                </p>
+                <Button type="button" onClick={() => navigate("/light-cones")}>
+                    + Registrar
+                </Button>
             </header>
 
             {error ? (

@@ -1,5 +1,4 @@
 import { CheckCircleIcon, ShootingStarIcon } from "@phosphor-icons/react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const releases = [
     {
@@ -8,7 +7,8 @@ const releases = [
             "Se agregó la lista de cambios y novedades",
             "Se cambio el selector de personajes del módulo de daño",
             "Se agregaron más opciones al módulo de daño",
-            "Se modifico el selector de buffos en el modulo de creacion de personajes"
+            "Se modifico el selector de buffos en el modulo de creacion de personajes",
+            "Se agrego creador de conos de luz y Artefactos"
         ],
     },
     {
@@ -16,7 +16,7 @@ const releases = [
         changes: [
             "Se agregó el cálculo de Exultacion al módulo de daño",
             "Se agregó el cálculo de Ultra Ruptura al módulo de daño",
-            "Se agregó la carga de personajes y equipos desde el calculador",
+            "Se agregó el poder especificar mas de 1 enemigo en el calculador",
             "Se agregó el módulo de configuraciones",
             "Se agregó la exportación e importación de personajes y equipos",
             "Se modificó el módulo de cálculo de daño para hacerlo más completo"
@@ -70,7 +70,6 @@ const releases = [
 ] as const
 
 const futurePlans = [
-    "Agregar módulo de creación de conos de luz",
     "Agregar un sistema para comparar personajes o equipos",
     "Simulación de combates",
     "Agregar sistema de favoritos y filtros para buscar personajes y equipos",
@@ -94,58 +93,48 @@ export default function ChangelogPage() {
             </header>
 
             <section className="mb-8" aria-label="Planes para futuras actualizaciones">
-                <Card>
-                    <CardHeader className="border-b">
-                        <CardTitle className="text-lg">Planes para futuras actualizaciones</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ul className="space-y-3">
-                            {futurePlans.map((plan, i) => (
-                                <li
-                                    key={i}
-                                    className="flex items-start gap-3 text-sm leading-relaxed"
-                                >
-                                    <span className="text-primary">-</span>
-                                    {plan}
-                                </li>
-                            ))}
-                        </ul>
-                    </CardContent>
-                </Card>
+                <details className="border p-2 cursor-pointer bg-">
+                    <summary className="text-lg">Planes para futuras actualizaciones</summary>
+                    <ul className="list-disc space-y-3 mt-2 pt-2 border-t pl-5">
+                        {futurePlans.map((plan, i) => (
+                            <li key={i} className="text-sm leading-relaxed">
+                                {plan}
+                            </li>
+                        ))}
+                    </ul>
+                </details>
             </section>
 
             <section className="space-y-5" aria-label="Historial de versiones">
                 {releases.map((release, index) => (
-                    <Card key={release.version} className="relative overflow-visible">
-                        {index === 0 && (
-                            <span className="absolute -top-2 right-4 bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
-                                MÁS RECIENTE
-                            </span>
-                        )}
-                        <CardHeader className="border-b">
-                            <CardTitle className="flex items-center gap-2 text-lg">
+                    <details key={release.version} className="border p-2">
+                        <summary className="cursor-pointer flex items-center gap-2 text-lg">
+                            {/* <div className=""> */}
                                 <CheckCircleIcon
                                     size={22}
                                     weight="duotone"
                                     className="text-primary"
                                 />
-                                Versión {release.version}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ul className="space-y-3">
-                                {release.changes.map((change) => (
-                                    <li
-                                        key={change}
-                                        className="flex items-start gap-3 text-sm leading-relaxed"
-                                    >
-                                        <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-primary" />
-                                        <span>{change}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </CardContent>
-                    </Card>
+                                Cambios de la Versión {release.version}
+                                {index === 0 && (
+                                    <span className="ml-auto bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
+                                        MÁS RECIENTE
+                                    </span>
+                                )}
+                            {/* </div> */}
+                        </summary>
+                        <ul className="space-y-3 border-t mt-2 pt-2">
+                            {release.changes.map((change) => (
+                                <li
+                                    key={change}
+                                    className="flex items-start gap-3 text-sm leading-relaxed"
+                                >
+                                    <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-primary" />
+                                    <span>{change}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
                 ))}
             </section>
         </main>

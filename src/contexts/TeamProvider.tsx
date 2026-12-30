@@ -11,15 +11,23 @@ import {
     eliminarPersonaje,
     guardarEquipo,
     guardarPersonaje,
+    guardarReliquia,
     initDB,
     obtenerEquipos,
     obtenerConosLuz,
     obtenerPersonajes,
     obtenerPersonajePorId,
+    obtenerReliquias,
 } from "@/lib/indexedDB"
 import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
 import type { StoredLightCone } from "@/schema/lightCone"
+import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
 import { applyLightConeToBuild, getBuffsWithLightCone, getCharacterWithLightCone } from "@/lib/lightConeBuild"
+import {
+    applyRelicSetToBuild,
+    getBuffsWithEquippedRelicSet,
+    getRelicsWithEquippedSet,
+} from "@/lib/relicBuild"
 import { calculateFase1Stats, calculateTotalStats } from "@/utils/calculateTotalStats"
 import type { TotalStatsValues } from "@/schema/buffData"
 import type { TeamSnapshot } from "@/utils/calculateTotalStats"
@@ -64,6 +72,13 @@ const replaceTeam = (teams: StoredTeam[], saved: StoredTeam): StoredTeam[] => {
         : [saved, ...teams]
 }
 
+const replaceRelicSet = (relicSets: StoredRelic[], saved: StoredRelic): StoredRelic[] => {
+    const exists = relicSets.some((relicSet) => relicSet.id === saved.id)
+    return exists
+        ? relicSets.map((relicSet) => (relicSet.id === saved.id ? saved : relicSet))
+        : [saved, ...relicSets]
+}
+
 const serializeBuilderState = (character: Character, buffs: BuffData[], relics: RelicData): string => {
     return JSON.stringify({
         character: {
@@ -104,6 +119,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
     const [savedCharacters, setSavedCharacters] = useState<StoredCharacterBuild[]>([])
     const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
+    const [savedRelicSets, setSavedRelicSets] = useState<StoredRelic[]>([])
     const [teams, setTeams] = useState<StoredTeam[]>([])
     const [currentTeamCharacterIds, setCurrentTeamCharacterIds] = useState<TeamCharacterIds>(emptyTeam)
     const [activeTeam, setActiveTeam] = useState<StoredTeam | null>(null)
@@ -113,6 +129,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
     const charactersRequest = useRef(0)
     const lightConesRequest = useRef(0)
+    const relicSetsRequest = useRef(0)
     const teamsRequest = useRef(0)
 
     const characterId = character.id ?? null
@@ -124,16 +141,18 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         const load = async () => {
             try {
                 await initDB()
-                const [characters, savedTeams, savedLightCones] = await Promise.all([
+                const [characters, savedTeams, savedLightCones, relicSets] = await Promise.all([
                     obtenerPersonajes(),
                     obtenerEquipos(),
                     obtenerConosLuz(),
+                    obtenerReliquias(),
                 ])
                 if (cancelled) return
 
                 setSavedCharacters(characters)
                 setTeams(savedTeams)
                 setLightCones(savedLightCones)
+                setSavedRelicSets(relicSets)
                 setError(null)
             } catch (loadError) {
                 if (cancelled) return
@@ -180,6 +199,20 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
         }
     }, [])
 
+    const refreshRelicSets = useCallback(async () => {
+        const requestId = ++relicSetsRequest.current
+        try {
+            const list = await obtenerReliquias()
+            if (requestId !== relicSetsRequest.current) return
+            setSavedRelicSets(list)
+            setError(null)
+        } catch (refreshError) {
+            if (requestId !== relicSetsRequest.current) return
+            console.error("Error al obtener reliquias guardadas:", refreshError)
+            setError(errorMessage(refreshError, "No se pudieron cargar las reliquias."))
+        }
+    }, [])
+
     const refreshTeams = useCallback(async () => {
         const requestId = ++teamsRequest.current
         try {
@@ -221,22 +254,68 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
             try {
                 const targetId = asNew ? undefined : character.id
+                const equippedRelicSet = typeof character.relicSetId === "number"
+                    ? savedRelicSets.find((relicSet) => relicSet.id === character.relicSetId)
+                    : undefined
+                const hasRelicData = Boolean(
+                    relics.setName?.trim() || relics.relics.length > 0 || relics.subStats.length > 0
+                )
+                let savedRelicSet: StoredRelic | undefined
+                const characterToSave: Character = { ...character }
+
+                if (equippedRelicSet) {
+                    const { id, createdAt, updatedAt, ...relicSetFields } = equippedRelicSet
+                    const relicSetToSave: SavedRelic = {
+                        ...relicSetFields,
+                        ...(!asNew ? { id, createdAt, updatedAt } : {}),
+                        name: relics.setName?.trim() || equippedRelicSet.name,
+                        mainStats: relics.relics.map((stat) => ({ ...stat })),
+                        subStats: relics.subStats.map((stat) => ({ ...stat })),
+                    }
+                    savedRelicSet = await guardarReliquia(relicSetToSave)
+                } else if (hasRelicData) {
+                    savedRelicSet = await guardarReliquia({
+                        name: relics.setName?.trim() || `${name} - Reliquias`,
+                        mainStats: relics.relics.map((stat) => ({ ...stat })),
+                        subStats: relics.subStats.map((stat) => ({ ...stat })),
+                        buffs: [],
+                    })
+                }
+
+                if (savedRelicSet) {
+                    characterToSave.relicSetId = savedRelicSet.id
+                } else {
+                    delete characterToSave.relicSetId
+                }
+
+                const storedRelics = createDefaultRelics()
                 const saved = await guardarPersonaje({
                     ...(typeof targetId === "number" ? { id: targetId } : {}),
                     name,
-                    character,
+                    character: characterToSave,
                     buffs,
-                    relics,
+                    relics: storedRelics,
                 })
 
                 setSavedCharacters((current) => replaceBuild(current, saved))
+                if (savedRelicSet) {
+                    setSavedRelicSets((current) => replaceRelicSet(current, savedRelicSet))
+                }
                 const nextChar = {
-                    ...character,
+                    ...characterToSave,
                     id: saved.id,
                     name: saved.name,
                 }
                 setCharacter(nextChar)
-                setLastSavedSnapshot(serializeBuilderState(nextChar, buffs, relics))
+                const nextRelics = savedRelicSet
+                    ? {
+                        setName: savedRelicSet.name,
+                        relics: savedRelicSet.mainStats.map((stat) => ({ ...stat })),
+                        subStats: savedRelicSet.subStats.map((stat) => ({ ...stat })),
+                    }
+                    : storedRelics
+                setRelics(nextRelics)
+                setLastSavedSnapshot(serializeBuilderState(nextChar, buffs, nextRelics))
                 setError(null)
                 return { success: true, id: saved.id }
             } catch (saveError) {
@@ -246,7 +325,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
                 return { success: false, error: message }
             }
         },
-        [character, buffs, relics]
+        [character, buffs, relics, savedRelicSets]
     )
 
     const loadCharacter = useCallback(async (id: number): Promise<boolean> => {
@@ -264,11 +343,20 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
                 name: record.name,
             })
             setBuffs(record.buffs.map((buff) => ({ ...buff })))
-            const loadedRelics: RelicData = {
-                setName: record.relics.setName,
-                relics: record.relics.relics.map((relic) => ({ ...relic })),
-                subStats: record.relics.subStats.map((subStat) => ({ ...subStat })),
-            }
+            const equippedRelicSet = typeof record.character.relicSetId === "number"
+                ? savedRelicSets.find((relicSet) => relicSet.id === record.character.relicSetId)
+                : undefined
+            const loadedRelics: RelicData = equippedRelicSet
+                ? {
+                    setName: equippedRelicSet.name,
+                    relics: equippedRelicSet.mainStats.map((stat) => ({ ...stat })),
+                    subStats: equippedRelicSet.subStats.map((stat) => ({ ...stat })),
+                }
+                : {
+                    setName: record.relics.setName,
+                    relics: record.relics.relics.map((relic) => ({ ...relic })),
+                    subStats: record.relics.subStats.map((subStat) => ({ ...subStat })),
+                }
             const loadedChar: Character = {
                 ...createDefaultCharacter(),
                 ...record.character,
@@ -285,7 +373,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             setError(errorMessage(loadError, "No se pudo cargar el personaje."))
             return false
         }
-    }, [])
+    }, [savedRelicSets])
 
     const deleteCharacter = useCallback(
         async (id: number): Promise<boolean> => {
@@ -325,14 +413,25 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
 
     const characterStats = useMemo(() => {
         const characterWithCone = getCharacterWithLightCone(character, lightCones)
-        const buffsWithCone = getBuffsWithLightCone(character, buffs, lightCones)
-        const { total } = calculateTotalStats(characterWithCone, buffsWithCone, relics, undefined, 1)
+        const buffsWithEquipment = getBuffsWithEquippedRelicSet(
+            character,
+            getBuffsWithLightCone(character, buffs, lightCones),
+            savedRelicSets
+        )
+        const hasEquippedRelicSet = typeof character.relicSetId === "number"
+            && savedRelicSets.some((relicSet) => relicSet.id === character.relicSetId)
+        const activeRelics = hasEquippedRelicSet
+            ? relics
+            : getRelicsWithEquippedSet(character, relics, savedRelicSets)
+        const { total } = calculateTotalStats(characterWithCone, buffsWithEquipment, activeRelics, undefined, 1)
         return total
-    }, [character, buffs, relics, lightCones])
+    }, [character, buffs, relics, lightCones, savedRelicSets])
 
     const resolvedSavedCharacters = useMemo(
-        () => savedCharacters.map((build) => applyLightConeToBuild(build, lightCones)),
-        [savedCharacters, lightCones]
+        () => savedCharacters.map((build) =>
+            applyLightConeToBuild(applyRelicSetToBuild(build, savedRelicSets), lightCones)
+        ),
+        [savedCharacters, lightCones, savedRelicSets]
     )
 
     const buildsById = useMemo(
@@ -563,6 +662,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             characterId,
             lightCones,
             refreshLightCones,
+            savedRelicSets,
+            refreshRelicSets,
             editCharacter,
             savedCharacters: resolvedSavedCharacters,
             saveCharacter,
@@ -584,6 +685,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
             characterId,
             lightCones,
             refreshLightCones,
+            savedRelicSets,
+            refreshRelicSets,
             editCharacter,
             resolvedSavedCharacters,
             saveCharacter,

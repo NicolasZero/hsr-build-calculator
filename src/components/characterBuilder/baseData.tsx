@@ -6,8 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { ImageUploader } from '@/components/general/imageUploader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ELEMENTS } from "@/const/element";
+import { playablebPath } from "@/const/path";
 import { MoreInfo } from "@/components/general/moreInfo"
 import LightConePickerModal, { LightConeThumbnail } from "@/components/lightCone/lightConePickerModal"
+import type { PlayablePath } from "@/schema/statsData"
 
 export default function BaseStats() {
     const { character, editCharacter, lightCones } = useCharacter()
@@ -39,14 +41,15 @@ export default function BaseStats() {
                 </label>
             </div>
 
-            <div className='w-full grid grid-cols-2 lg:grid-cols-3 gap-4 items-end'>
+            <div className='w-full grid grid-cols-2 lg:grid-cols-3 gap-3 items-end'>
                 <div className='col-span-full'>
                     <h2 className='font-semibold text-xl text-primary'>{t('baseStats.stats')}</h2>
-                    {/* <p className="text-muted-foreground text-sm">{t('baseStats.description')}</p> */}
                 </div>
 
-                <div className="text-sm md:col-span-full">
-                    <span>{t('baseStats.lightCone')} ({t('optional')})</span>
+                <div className="text-sm col-span-full">
+                    <span>{t('baseStats.lightCone')} ({t('optional')})
+                        <MoreInfo title="Nota" description="No necesitas crear un cono, puedes colocar las stats bases que tendría con el cono equipado" />
+                    </span>
                     <Button
                         type="button"
                         variant="outline"
@@ -64,32 +67,12 @@ export default function BaseStats() {
                             <span className="min-w-0 flex-1 text-muted-foreground">Sin cono de luz</span>
                         )}
                     </Button>
-
-                    <LightConePickerModal
-                        open={isLightConePickerOpen}
-                        onOpenChange={setIsLightConePickerOpen}
-                        lightCones={lightCones}
-                        onSelect={(lightCone) => selectLightCone(lightCone?.id)}
-                        title="Seleccionar cono de luz"
-                        description="Elige un cono guardado para equipar en este personaje."
-                        emptyDescription="Puedes registrar conos desde la sección de conos de luz."
-                        includeEmptyOption
-                    />
                 </div>
-                <p className="text-xs text-muted-foreground col-span-full">
-                    {/* Los stats base y buffs del cono equipado se suman automáticamente y no se editan desde aquí. */}
-                    {equippedLightCone && (
-                        <>
-                            Stats Base del cono: HP {equippedLightCone.hp} · ATQ {equippedLightCone.atk}
-                            {" · "}DEF {equippedLightCone.def} · VEL {equippedLightCone.spd}
-                        </>
-                    )}
-                    {character.lightConeId !== undefined && !equippedLightCone && (
-                        <span className="block text-destructive">
-                            El cono equipado ya no está disponible. Selecciona otro cono o desequípalo.
-                        </span>
-                    )}
-                </p>
+                {character.lightConeId !== undefined && !equippedLightCone && (
+                    <p className="text-xs col-span-full block text-destructive">
+                        El cono equipado ya no está disponible. Selecciona otro cono o desequípalo.
+                    </p>
+                )}
 
                 <label className="text-sm">{t('baseStats.element')}
                     <Select onValueChange={(value) => editCharacter({ name: 'element', value })} value={character.element || ''}>
@@ -106,20 +89,63 @@ export default function BaseStats() {
                     </Select>
                 </label>
 
+                <label className="text-sm">{t('baseStats.path')}
+                    <Select onValueChange={(value) => editCharacter({ name: 'path', value: value as PlayablePath })} value={character.path || ''}>
+                        <SelectTrigger className="w-full">
+                            <SelectValue placeholder={t('baseStats.path')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {playablebPath.map((path) => (
+                                <SelectItem key={path} value={path}>
+                                    {t(`path.${path}`, { ns: 'stats' })}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </label>
+
                 <label className="text-sm">{t('baseStats.hpBase')}
-                    <Input name="hp" value={character.hp} type="number" placeholder={t('buffs.types.hpFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                    <div className="relative">
+                        <Input name="hp" value={character.hp} type="number" placeholder={t('buffs.types.hpFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                        {equippedLightCone && (
+                            <span className="absolute right-3 top-1.5 text-sm text-primary pointer-events-none">
+                                +({equippedLightCone.hp || 0})
+                            </span>
+                        )}
+                    </div>
                 </label>
 
                 <label className="text-sm">{t('baseStats.atkBase')}
-                    <Input name="atk" value={character.atk} type="number" placeholder={t('buffs.types.atkFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                    <div className="relative">
+                        <Input name="atk" value={character.atk} type="number" placeholder={t('buffs.types.atkFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                        {equippedLightCone && (
+                            <span className="absolute right-3 top-1.5 text-sm text-primary pointer-events-none">
+                                +({equippedLightCone.atk || 0})
+                            </span>
+                        )}
+                    </div>
                 </label>
 
                 <label className="text-sm">{t('baseStats.defBase')}
-                    <Input name="def" value={character.def} type="number" placeholder={t('buffs.types.defFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                    <div className="relative">
+                        <Input name="def" value={character.def} type="number" placeholder={t('buffs.types.defFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                        {equippedLightCone && (
+                            <span className="absolute right-3 top-1.5 text-sm text-primary pointer-events-none">
+                                +({equippedLightCone.def || 0})
+                            </span>
+                        )}
+                    </div>
                 </label>
 
                 <label className="text-sm">{t('baseStats.spdBase')}
-                    <Input name="spd" value={character.spd} type="number" placeholder={t('buffs.types.spdFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                    <div className="relative">
+                        <Input name="spd" value={character.spd} type="number" placeholder={t('buffs.types.spdFlat', { ns: 'stats' })} min={0} onChange={(e) => editCharacter(e.target)} />
+                        {equippedLightCone && (
+                            <span className="absolute right-3 top-1.5 text-sm text-primary pointer-events-none">
+                                +({equippedLightCone.spd || 0})
+                            </span>
+                        )}
+                    </div>
                 </label>
 
                 <div>
@@ -132,8 +158,17 @@ export default function BaseStats() {
                     <span>{t(`baseStats.level`)}</span>
                     <Input name="lvl" value={character.lvl} type="number" placeholder={t(`baseStats.level`)} min={0} max={100} onChange={(e) => editCharacter(e.target)} />
                 </label>
-                {/* <p className='text-center mt-3 text-muted-foreground'>Nota: Otras stats ofensivas seran agregadas en un futuro</p> */}
             </div>
+
+            <LightConePickerModal
+                open={isLightConePickerOpen}
+                onOpenChange={setIsLightConePickerOpen}
+                lightCones={lightCones}
+                onSelect={(lightCone) => selectLightCone(lightCone?.id)}
+                title="Seleccionar cono de luz"
+                description="Elige un cono guardado para equipar en este personaje."
+                includeEmptyOption
+            />
         </section>
     )
 }

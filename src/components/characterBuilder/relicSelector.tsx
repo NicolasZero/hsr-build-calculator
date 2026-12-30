@@ -8,6 +8,7 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react"
 import { useCharacter } from "@/contexts/teamContext"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 interface RelicSelectorProps {
     className?: string
@@ -85,7 +86,7 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
     }
 
     return (
-        <section className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${className}`}>
+        <section className={cn("grid grid-cols-1 md:grid-cols-2 gap-4",className)}>
             <header className="col-span-full">
                 <h2 className="text-xl font-semibold text-primary">{t('relics.title')}</h2>
                 <p className="text-sm text-muted-foreground">{t('relics.description')}</p>
