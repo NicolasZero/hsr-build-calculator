@@ -24,7 +24,7 @@ const PIECES: PieceName[] = ["head", "hand", "body", "feet", "Sphere", "rope"]
 
 export default function SavedRelicsPage() {
     const { savedRelicSets, refreshRelicSets, isLoading, error } = useCharacter()
-    const { t } = useTranslation(["common", "builder", "stats"])
+    const { t } = useTranslation(["dataBank", "builder", "stats"])
     const navigate = useNavigate()
     const [search, setSearch] = useState("")
     const [pagination, setPagination] = useState({ searchTerm: "", visibleCount: PAGE_SIZE })

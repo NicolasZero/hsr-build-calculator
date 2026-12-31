@@ -26,6 +26,10 @@
             "merrymake": "Dñ Exultación",
             "energyRegeneration": "Rec.Energía"
         },
+        "labels": {
+            "elementalDmg": "Daño de {{element}}",
+            "typeDamage": "Daño de {{type}}"
+        },
         "descriptions": {
             "dmg": "Aumenta el daño de todos los elementos y tipos de ataque.",
             "elementalDmg": "Aumenta el daño del elemento seleccionado.",
@@ -118,7 +122,7 @@
         "attackType": {
             "basic": "Básico",
             "skill": "Habilida",
-            "ultimate": "Definitica",
+            "ultimate": "Definitiva",
             "followUp": "Ataque Adicional"
         },
         "attackTarget": {

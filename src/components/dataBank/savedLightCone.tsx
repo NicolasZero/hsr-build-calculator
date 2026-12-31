@@ -66,6 +66,9 @@ function LightConeCard({
     onEdit: (lightCone: StoredLightCone) => void
     onDelete: (lightCone: StoredLightCone) => void
 }) {
+    const { t: tDataBank } = useTranslation("dataBank")
+    const { t: tStats } = useTranslation("stats")
+
     if (viewMode === "list") {
         return (
             <tr className="border-b last:border-b-0">
@@ -80,7 +83,7 @@ function LightConeCard({
                 <td className="px-4 py-3">
                     <span>{pathName}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
-                        LV {lightCone.level || "—"} · HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"} · DEF {lightCone.def || "—"}
+                        {tDataBank("dataBank.characterLevelAbbreviation")} {lightCone.level || "—"} · {tStats("buffs.types.hpFlat")} {lightCone.hp || "—"} · {tStats("buffs.types.atkFlat")} {lightCone.atk || "—"} · {tStats("buffs.types.defFlat")} {lightCone.def || "—"}
                     </span>
                 </td>
                 <td className="px-4 py-3">
@@ -90,7 +93,7 @@ function LightConeCard({
                             size="sm"
                             variant="outline"
                             onClick={() => onEdit(lightCone)}
-                            aria-label={`Editar cono de luz ${lightCone.name}`}
+                            aria-label={tDataBank("dataBank.editLightCone", { name: lightCone.name })}
                         >
                             <PencilSimpleIcon />
                         </Button>
@@ -99,7 +102,7 @@ function LightConeCard({
                             size="sm"
                             variant="destructive"
                             onClick={() => onDelete(lightCone)}
-                            aria-label={`Eliminar cono de luz ${lightCone.name}`}
+                            aria-label={tDataBank("dataBank.deleteLightCone", { name: lightCone.name })}
                         >
                             <TrashIcon />
                         </Button>
@@ -123,7 +126,7 @@ function LightConeCard({
             {viewMode === "large" && (
                 <CardContent>
                     <p className="text-sm text-muted-foreground">
-                        LV {lightCone.level || "—"} · HP {lightCone.hp || "—"} · ATQ {lightCone.atk || "—"} · DEF {lightCone.def || "—"}
+                        {tDataBank("dataBank.characterLevelAbbreviation")} {lightCone.level || "—"} · {tStats("buffs.types.hpFlat")} {lightCone.hp || "—"} · {tStats("buffs.types.atkFlat")} {lightCone.atk || "—"} · {tStats("buffs.types.defFlat")} {lightCone.def || "—"}
                     </p>
                     <p className="mt-1 flex items-center text-sm text-muted-foreground">
                         <CalendarBlankIcon size={18} /> {formatRegistrationDate(lightCone.createdAt)}
@@ -136,20 +139,20 @@ function LightConeCard({
                     size="sm"
                     variant="outline"
                     onClick={() => onEdit(lightCone)}
-                    aria-label={`Editar cono de luz ${lightCone.name}`}
+                    aria-label={tDataBank("dataBank.editLightCone", { name: lightCone.name })}
                 >
                     <PencilSimpleIcon />
-                    {viewMode === "large" && "Editar"}
+                    {viewMode === "large" && tDataBank("dataBank.edit")}
                 </Button>
                 <Button
                     type="button"
                     size="sm"
                     variant="destructive"
                     onClick={() => onDelete(lightCone)}
-                    aria-label={`Eliminar cono de luz ${lightCone.name}`}
+                    aria-label={tDataBank("dataBank.deleteLightCone", { name: lightCone.name })}
                 >
                     <TrashIcon />
-                    {viewMode === "large" && "Eliminar"}
+                    {viewMode === "large" && tDataBank("dataBank.delete")}
                 </Button>
             </CardFooter>
         </Card>
@@ -159,6 +162,7 @@ function LightConeCard({
 export default function SavedLightCone() {
     const { lightCones, refreshLightCones, isLoading, error } = useCharacter()
     const { t } = useTranslation("stats")
+    const { t: tDataBank } = useTranslation("dataBank")
     const navigate = useNavigate()
     const [searchTerm, setSearchTerm] = useState("")
     const [viewMode, setViewMode] = useState<LightConeViewMode>(() => {
@@ -221,10 +225,10 @@ export default function SavedLightCone() {
             await eliminarConoLuz(lightConeToDelete.id)
             await refreshLightCones()
             setLightConeToDelete(null)
-            toast.success(`Cono de luz "${lightConeToDelete.name}" eliminado.`)
+            toast.success(tDataBank("dataBank.lightConeDeleted", { name: lightConeToDelete.name }))
         } catch (deleteError) {
             console.error("No se pudo eliminar el cono de luz", deleteError)
-            toast.error(`No se pudo eliminar "${lightConeToDelete.name}". Inténtalo de nuevo.`)
+            toast.error(tDataBank("dataBank.lightConeDeleteFailed", { name: lightConeToDelete.name }))
         } finally {
             setIsDeleting(false)
         }
@@ -236,35 +240,35 @@ export default function SavedLightCone() {
                 <div>
                     <div className="flex items-center gap-2 text-2xl">
                         <LightbulbIcon className="text-primary" />
-                        <h2 className="font-semibold">Conos de luz registrados</h2>
+                        <h2 className="font-semibold">{tDataBank("dataBank.savedLightConesTitle")}</h2>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Revisa, edita o elimina tus conos de luz guardados.
+                        {tDataBank("dataBank.savedLightConesDescription")}
                     </p>
                 </div>
                 <Button type="button" onClick={() => navigate("/light-cones")}>
-                    + Registrar
+                    + {tDataBank("dataBank.registerLightCone")}
                 </Button>
             </header>
 
             {error ? (
                 <div className="border border-destructive/50 bg-destructive/5 p-6 text-center">
-                    <p className="font-medium text-destructive">No se pudieron cargar los conos de luz</p>
+                    <p className="font-medium text-destructive">{tDataBank("dataBank.lightConesLoadError")}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{error}</p>
                 </div>
             ) : isLoading ? (
                 <div className="border border-dashed p-10 text-center">
-                    <p className="text-sm text-muted-foreground">Cargando conos de luz guardados...</p>
+                    <p className="text-sm text-muted-foreground">{tDataBank("dataBank.loadingLightCones")}</p>
                 </div>
             ) : lightCones.length === 0 ? (
                 <section className="border border-dashed p-10 text-center">
                     <img src={uhEtoBleh} alt="" className="mx-auto mb-3 w-52" />
-                    <h2 className="font-semibold">Todavía no hay conos de luz guardados</h2>
+                    <h2 className="font-semibold">{tDataBank("dataBank.noSavedLightCones")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Registra un cono de luz para verlo aquí.
+                        {tDataBank("dataBank.noSavedLightConesDescription")}
                     </p>
                     <Button type="button" className="mt-4" onClick={() => navigate("/light-cones")}>
-                        Ir al registro de conos
+                        {tDataBank("dataBank.goToLightConeRegistration")}
                     </Button>
                 </section>
             ) : (
@@ -277,8 +281,8 @@ export default function SavedLightCone() {
                         <Input
                             type="search"
                             name="search_light_cone"
-                            placeholder="Buscar por nombre..."
-                            aria-label="Buscar conos de luz por nombre"
+                            placeholder={tDataBank("dataBank.searchLightCones")}
+                            aria-label={tDataBank("dataBank.searchLightConesAriaLabel")}
                             autoComplete="off"
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
@@ -286,7 +290,7 @@ export default function SavedLightCone() {
                         />
                     </section>
 
-                    <section className="flex flex-wrap gap-2" role="group" aria-label="Modo de visualización">
+                    <section className="flex flex-wrap gap-2" role="group" aria-label={tDataBank("dataBank.viewModeLabel")}>
                         {viewModeOptions.map((mode) => (
                             <Button
                                 key={mode}
@@ -294,7 +298,7 @@ export default function SavedLightCone() {
                                 size="icon-lg"
                                 variant={viewMode === mode ? "default" : "outline"}
                                 aria-pressed={viewMode === mode}
-                                aria-label={`Vista ${mode}`}
+                                aria-label={tDataBank(`dataBank.viewMode${mode[0].toUpperCase()}${mode.slice(1)}`)}
                                 onClick={() => setViewMode(mode)}
                             >
                                 {mode === "large" ? <LargeViewIcon /> : mode === "medium" ? <GridFourIcon /> : mode === "small" ? <GridNineIcon /> : <ListBulletsIcon />}
@@ -305,21 +309,21 @@ export default function SavedLightCone() {
                     {filteredLightCones.length === 0 ? (
                         <div className="border border-dashed p-10 text-center">
                             <img src={uhEtoBleh} alt="" className="mx-auto mb-3 w-52" />
-                            <h2 className="font-semibold">No se encontraron conos de luz</h2>
+                            <h2 className="font-semibold">{tDataBank("dataBank.noLightConesFound")}</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                No hay conos que coincidan con "{searchTerm.trim()}"."
+                                {tDataBank("dataBank.noLightConesFoundDescription", { name: searchTerm.trim() })}
                             </p>
                         </div>
                     ) : (
                         <>
                             {viewMode === "list" ? (
                                 <div className="overflow-x-auto border">
-                                    <table aria-label="Conos de luz guardados" className="w-full text-left text-sm">
+                                    <table aria-label={tDataBank("dataBank.savedLightConesTitle")} className="w-full text-left text-sm">
                                         <thead className="bg-muted/40">
                                             <tr className="border-b">
-                                                <th scope="col" className="px-4 py-3 font-medium">Nombre</th>
-                                                <th scope="col" className="px-4 py-3 font-medium">Detalles</th>
-                                                <th scope="col" className="px-4 py-3 text-right font-medium">Opciones</th>
+                                                <th scope="col" className="px-4 py-3 font-medium">{tDataBank("dataBank.name")}</th>
+                                                <th scope="col" className="px-4 py-3 font-medium">{tDataBank("dataBank.details")}</th>
+                                                <th scope="col" className="px-4 py-3 text-right font-medium">{tDataBank("dataBank.options")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -339,7 +343,7 @@ export default function SavedLightCone() {
                                 </div>
                             ) : (
                                 <section
-                                    aria-label="Conos de luz guardados"
+                                    aria-label={tDataBank("dataBank.savedLightConesTitle")}
                                     className={
                                         viewMode === "large"
                                             ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -363,8 +367,8 @@ export default function SavedLightCone() {
                             )}
                             <div ref={loadMoreRef} className="py-2 text-center text-sm text-muted-foreground" aria-live="polite">
                                 {hasMoreLightCones
-                                    ? `Mostrando ${visibleLightCones.length} de ${filteredLightCones.length} conos`
-                                    : `Se encontraron ${filteredLightCones.length} conos`}
+                                    ? tDataBank("dataBank.showingLightCones", { visible: visibleLightCones.length, total: filteredLightCones.length })
+                                    : tDataBank("dataBank.foundLightCones", { count: filteredLightCones.length })}
                             </div>
                         </>
                     )}
@@ -377,11 +381,9 @@ export default function SavedLightCone() {
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>¿Eliminar cono de luz?</DialogTitle>
+                        <DialogTitle>{tDataBank("dataBank.confirmDeleteLightConeTitle")}</DialogTitle>
                         <DialogDescription>
-                            Se eliminará permanentemente
-                            <span className="font-semibold text-foreground"> {lightConeToDelete?.name}</span>.
-                            Esta acción no se puede deshacer.
+                            {tDataBank("dataBank.confirmDeleteLightConeDescription", { name: lightConeToDelete?.name })}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex justify-end gap-2">
@@ -391,7 +393,7 @@ export default function SavedLightCone() {
                             onClick={() => setLightConeToDelete(null)}
                             disabled={isDeleting}
                         >
-                            Cancelar
+                            {tDataBank("dataBank.cancel")}
                         </Button>
                         <Button
                             type="button"
@@ -399,7 +401,7 @@ export default function SavedLightCone() {
                             onClick={() => void handleDelete()}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? "Eliminando..." : "Eliminar"}
+                            {isDeleting ? tDataBank("dataBank.deleting") : tDataBank("dataBank.delete")}
                         </Button>
                     </div>
                 </DialogContent>

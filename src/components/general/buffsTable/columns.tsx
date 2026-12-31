@@ -19,15 +19,12 @@ export const columns: ColumnDef<BuffData>[] = [
         header: "Buff",
         cell: ({ row }) => {
             const { buff, element, attackType } = row.original
-            const detailTranslationKey = buff === "elementalDmg" && element
-                ? `elements.${element}`
-                : buff === "typeDamage" && attackType
-                    ? `battle.attackType.${attackType}`
-                    : undefined
             return (
                 <TranslatedBuffLabel
                     translationKey={`buffs.types.${buff}`}
-                    detailTranslationKey={detailTranslationKey}
+                    buff={buff}
+                    element={element}
+                    attackType={attackType}
                 />
             )
         },

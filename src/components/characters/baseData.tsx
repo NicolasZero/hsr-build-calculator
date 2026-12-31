@@ -47,8 +47,9 @@ export default function BaseStats() {
                 </div>
 
                 <div className="text-sm col-span-full">
-                    <span>{t('baseStats.lightCone')} ({t('optional')})
-                        <MoreInfo title="Nota" description="No necesitas crear un cono, puedes colocar las stats bases que tendría con el cono equipado" />
+                    <span>{t('baseStats.lightCone')} 
+                        {/* ({t('optional')}) */}
+                        {/* <MoreInfo title="Nota" description="No necesitas crear un cono, puedes colocar las stats bases que tendría con el cono equipado" /> */}
                     </span>
                     <Button
                         type="button"

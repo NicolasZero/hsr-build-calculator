@@ -25,6 +25,7 @@ export default function CharacterCard({
 }: CharacterCardProps) {
     const isList = viewMode === "list"
     const { t } = useTranslation('stats');
+    const { t: tDataBank } = useTranslation("dataBank")
 
     if (isList) {
         return (
@@ -34,13 +35,13 @@ export default function CharacterCard({
                     {isCurrent && (
                         <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-1.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
                             <span className="w-2 h-2 bg-amber-500 animate-pulse rounded-full" />
-                            {/* Editando */}
+                            {tDataBank("dataBank.characterEditing")}
                         </span>
                     )}
                 </th>
                 <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                        <span className="text-xs text-muted-foreground">Nv {character.character?.lvl}</span>
+                        <span className="text-xs text-muted-foreground">{tDataBank("dataBank.characterLevelAbbreviation")} {character.character?.lvl}</span>
                         <ElementsIcon element={character.character.element} />
                     </div>
                 </td>
@@ -51,7 +52,7 @@ export default function CharacterCard({
                             size="sm"
                             variant="outline"
                             onClick={() => onEdit(character)}
-                            aria-label="Editar personaje"
+                            aria-label={tDataBank("dataBank.editCharacter", { name: character.name })}
                             disabled={character.id === undefined}
                         >
                             <PencilSimpleIcon />
@@ -62,7 +63,7 @@ export default function CharacterCard({
                             size="sm"
                             variant="destructive"
                             onClick={() => onDelete(character)}
-                            aria-label="Eliminar personaje"
+                            aria-label={tDataBank("dataBank.deleteCharacter", { name: character.name })}
                             disabled={character.id === undefined}
                         >
                             <TrashIcon />
@@ -92,7 +93,7 @@ export default function CharacterCard({
                         {isCurrent && (
                             <span className="inline-flex text-nowrap items-center gap-1.5 px-2.5 py-0.5 w-fit text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-in fade-in duration-200 rounded-full">
                                 <span className="w-2 h-2 bg-amber-500 animate-pulse rounded-full" />
-                                Editando
+                                {tDataBank("dataBank.characterEditing")}
                             </span>
                         )}
                     </CardTitle>
@@ -111,11 +112,11 @@ export default function CharacterCard({
                     size="sm"
                     variant="outline"
                     onClick={() => onEdit(character)}
-                    aria-label="Editar personaje"
+                    aria-label={tDataBank("dataBank.editCharacter", { name: character.name })}
                     disabled={character.id === undefined}
                 >
                     <PencilSimpleIcon />
-                    {viewMode == "large" && "Editar"}
+                    {viewMode == "large" && tDataBank("dataBank.edit")}
                 </Button>
 
                 <Button
@@ -123,11 +124,11 @@ export default function CharacterCard({
                     size="sm"
                     variant="destructive"
                     onClick={() => onDelete(character)}
-                    aria-label="Eliminar personaje"
+                    aria-label={tDataBank("dataBank.deleteCharacter", { name: character.name })}
                     disabled={character.id === undefined}
                 >
                     <TrashIcon />
-                    {viewMode == "large" && "Eliminar"}
+                    {viewMode == "large" && tDataBank("dataBank.delete")}
                 </Button>
             </CardFooter>
         </Card>

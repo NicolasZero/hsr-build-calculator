@@ -15,7 +15,7 @@ import { eliminarConoLuz, guardarConoLuz, obtenerConosLuz } from "@/lib/indexedD
 import type { BuffData } from "@/schema/buffData"
 import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
 import type { PlayablePath } from "@/schema/statsData"
-import {MoreInfo} from "@/components/general/moreInfo"
+// import {MoreInfo} from "@/components/general/moreInfo"
 
 const initialForm = (): SavedLightCone => ({
     name: "",

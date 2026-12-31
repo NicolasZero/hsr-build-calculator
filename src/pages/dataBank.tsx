@@ -23,7 +23,7 @@ const dataSections = [
 type ActiveDataSection = "characters" | "teams" | "lightCones" | "relics"
 
 export default function DataBankPage() {
-    const { t } = useTranslation()
+    const { t } = useTranslation("dataBank")
     const [activeSection, setActiveSection] = useState<ActiveDataSection | null>(null)
 
     if (activeSection) {

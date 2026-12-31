@@ -5,17 +5,18 @@ import { FolderOpenIcon, PlusIcon, FloppyDiskIcon, PencilIcon } from '@phosphor-
 import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next';
 import { toast } from "sonner"
-import BaseData from '@/components/characterBuilder/baseData'
-import EquippedBuffsSection from '@/components/characterBuilder/equippedBuffsSection'
-import RelicSelector from '@/components/characterBuilder/relicSelector'
+import BaseData from '@/components/characters/baseData'
+import EquippedBuffsSection from '@/components/general/equippedBuffsSection'
+import RelicSelector from '@/components/relic/relicSelector'
 import BuffsSelector from '@/components/general/buffsSelector'
 import TeamCharacterModal from '@/components/myTeam/teamCharacterModal'
 import RelicPickerModal from '@/components/relic/relicPickerModal'
 import { getEquippedRelicSet } from '@/lib/relicBuild'
 import { guardarConoLuz, guardarReliquia } from '@/lib/indexedDB'
 import { createDefaultRelics } from '@/const/relicStats'
+// import { MoreInfo } from "@/components/general/moreInfo"
 
-const TotalStats = lazy(() => import('@/components/characterBuilder/characterStats'))
+const TotalStats = lazy(() => import('@/components/characters/characterStats'))
 
 export default function TeamBuilderPage() {
     const [isSaving, setIsSaving] = useState<boolean>(false)
@@ -170,68 +171,37 @@ export default function TeamBuilderPage() {
                 </div>
             </header>
 
-            {/* Formulario principal */}
             <BaseData />
 
-            <section className="border bg-muted/40 px-4 py-4">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <section className='bg-muted/40 px-4 py-2 border'>
+                <div className="flex max-sm:flex-col mb-3 justify-between gap-3 items-center">
                     <div>
-                        <h2 className="text-xl font-semibold text-primary">Set de reliquias equipado</h2>
+                        <h2 className="text-xl font-semibold text-primary">Equipamiento del personaje</h2>
                         <p className="text-sm text-muted-foreground">
-                            El set guardado carga sus estadísticas aquí; al desequiparlo, el área queda vacía.
+                            Equipa un set de artefactos que hayas guardado o crea uno nuevo para este personaje
                         </p>
-                        {equippedRelicSet ? (
-                            <p className="mt-1 text-sm font-medium">{equippedRelicSet.name}</p>
-                        ) : character.relicSetId !== undefined ? (
-                            <p className="mt-1 text-sm text-destructive">
-                                El set equipado ya no está disponible. Selecciona otro o quita la selección.
-                            </p>
-                        ) : (
-                            <p className="mt-1 text-sm text-muted-foreground">Sin set equipado</p>
-                        )}
                     </div>
+
                     <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
                         {equippedRelicSet ? "Cambiar set" : "Equipar set"}
                     </Button>
                 </div>
-                <RelicPickerModal
-                    open={isRelicPickerOpen}
-                    onOpenChange={setIsRelicPickerOpen}
-                    relics={savedRelicSets}
-                    onSelect={(relicSet) => {
-                        editCharacter({
-                            name: "relicSetId",
-                            value: relicSet?.id,
-                        })
-                        setRelics(relicSet
-                            ? {
-                                setName: relicSet.name,
-                                relics: relicSet.mainStats.map((stat) => ({ ...stat })),
-                                subStats: relicSet.subStats.map((stat) => ({ ...stat })),
-                            }
-                            : createDefaultRelics())
-                    }}
-                    title="Equipar set de reliquias"
-                    description="Elige un set guardado para aplicar sus stats y buffs a este personaje."
-                    emptyDescription="Registra un set de reliquias para poder equiparlo."
-                    includeEmptyOption
-                />
+                <RelicSelector />
             </section>
-
-            <RelicSelector className='bg-muted/40 px-4 py-2 border' />
 
             <BuffsSelector className='bg-muted/40 px-4 py-2 border' />
 
             <EquippedBuffsSection
-                title="Buffs del cono equipado"
+                title="Buffs del cono de luz"
                 buffs={equippedLightCone?.buffs ?? []}
                 onToggleStatus={equippedLightCone ? (buffId) => void handleToggleLightConeBuffStatus(buffId) : undefined}
                 emptyMessage={equippedLightCone
                     ? `${equippedLightCone.name} no tiene buffs registrados.`
                     : "Equipa un cono de luz para ver sus buffs."}
             />
+
             <EquippedBuffsSection
-                title="Buffs del set de reliquias equipado"
+                title="Buffs de los artefactos"
                 buffs={equippedRelicSet?.buffs ?? []}
                 onToggleStatus={equippedRelicSet ? (buffId) => void handleToggleRelicSetBuffStatus(buffId) : undefined}
                 emptyMessage={equippedRelicSet
@@ -251,6 +221,29 @@ export default function TeamBuilderPage() {
                 characters={savedCharacters}
                 onSelect={(savedCharacter) => void handleLoadCharacter(savedCharacter.id, savedCharacter.name)}
                 description="Elige un personaje guardado para cargarlo y editarlo."
+            />
+
+            <RelicPickerModal
+                open={isRelicPickerOpen}
+                onOpenChange={setIsRelicPickerOpen}
+                relics={savedRelicSets}
+                onSelect={(relicSet) => {
+                    editCharacter({
+                        name: "relicSetId",
+                        value: relicSet?.id,
+                    })
+                    setRelics(relicSet
+                        ? {
+                            setName: relicSet.name,
+                            relics: relicSet.mainStats.map((stat) => ({ ...stat })),
+                            subStats: relicSet.subStats.map((stat) => ({ ...stat })),
+                        }
+                        : createDefaultRelics())
+                }}
+                title="Equipar set de reliquias"
+                description="Elige un set guardado para aplicar sus stats y buffs a este personaje."
+                emptyDescription="Registra un set de reliquias para poder equiparlo."
+                includeEmptyOption
             />
 
             {/* Botones de acción inferior */}

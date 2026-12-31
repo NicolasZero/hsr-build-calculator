@@ -5,10 +5,10 @@
             "defFlat": "DEF",
             "hpFlat": "HP",
             "spdFlat": "SPD",
-            "atkPercent": "ATK %",
-            "defPercent": "DEF %",
-            "hpPercent": "HP %",
-            "spdPercent": "SPD %",
+            "atkPercent": "ATK%",
+            "defPercent": "DEF%",
+            "hpPercent": "HP%",
+            "spdPercent": "SPD%",
             "propCrit": "CRIT Rate",
             "dmgCrit": "CRIT DMG",
             "dmg": "DMG",
@@ -25,6 +25,10 @@
             "originalDmg": "Original DMG",
             "merrymake": "Merrymake",
             "energyRegeneration": "Energy Regeneration"
+        },
+        "labels": {
+            "elementalDmg": "{{element}} DMG",
+            "typeDamage": "{{type}} DMG"
         },
         "descriptions": {
             "dmg": "Increases damage for all elements and attack types.",

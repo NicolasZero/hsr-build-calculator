@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import type { BuffData } from "@/schema/buffData"
 import { PowerIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import { getBuffLabel } from "@/utils/buffLabel"
 
 interface EquippedBuffsSectionProps {
     title: string
@@ -26,11 +27,6 @@ export default function EquippedBuffsSection({
             ) : (
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                     {buffs.map((buff) => {
-                        const detailTranslationKey = buff.buff === "elementalDmg" && buff.element
-                            ? `elements.${buff.element}`
-                            : buff.buff === "typeDamage" && buff.attackType
-                                ? `battle.attackType.${buff.attackType}`
-                                : undefined
                         const targetTranslationKey = buff.objetivo === "targetCharacter" && buff.targetSlot
                             ? "buffs.targets.targetCharacterWithSlot"
                             : `buffs.targets.${buff.objetivo}`
@@ -38,17 +34,14 @@ export default function EquippedBuffsSection({
                         return (
                             <li key={buff.id} className="flex flex-col gap-1 border bg-background/60 p-3 text-sm">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="font-medium">
+                                    <p className="font-medium">
                                         {buff.valor}{buff.buff.endsWith("Flat") ? "" : "%"}{" "}
-                                        {t(`buffs.types.${buff.buff}`)}
-                                        {detailTranslationKey && (
-                                            <> ({t(detailTranslationKey)})</>
-                                        )}
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                        <span className={buff.status ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}>
-                                            {buff.status ? "Activo" : "Inactivo"}
+                                        {getBuffLabel(t, buff.buff, buff.element, buff.attackType)}{" "}
+                                        <span className={buff.status ? "text-green-600 dark:text-green-400" : "text-red-500"}>
+                                            ({buff.status ? "Activo" : "Inactivo"})
                                         </span>
+                                    </p>
+                                    <div className="flex items-center gap-2">
                                         {onToggleStatus && (
                                             <Button
                                                 type="button"

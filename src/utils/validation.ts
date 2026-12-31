@@ -17,6 +17,7 @@ export const validation = (character: Character, t: TFunction): ValidationResult
     if (!character.element) errors.push(t('baseStats.element'))
     if (!character.maxEnergy) errors.push(t('baseStats.maxEnergy'))
     if (!character.lvl) errors.push(t('baseStats.lvl'))
+    if (!character.path) errors.push(t('baseStats.path'))
 
     let first: boolean = true
     let msg: string = ""

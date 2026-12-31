@@ -4,7 +4,7 @@ import { FloppyDiskIcon, FolderOpenIcon, PencilIcon } from "@phosphor-icons/reac
 import { toast } from "sonner"
 import { useCharacter } from "@/contexts/teamContext"
 import { Button } from "@/components/ui/button"
-import RelicSelector from "@/components/characterBuilder/relicSelector"
+import RelicSelector from "@/components/relic/relicSelector"
 import BuffsSelector from "@/components/general/buffsSelector"
 import RelicPickerModal from "@/components/relic/relicPickerModal"
 import { eliminarReliquia, guardarReliquia, obtenerReliquias } from "@/lib/indexedDB"

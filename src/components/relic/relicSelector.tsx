@@ -86,11 +86,11 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
     }
 
     return (
-        <section className={cn("grid grid-cols-1 md:grid-cols-2 gap-4",className)}>
-            <header className="col-span-full">
+        <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4",className)}>
+            {/* <header className="col-span-full">
                 <h2 className="text-xl font-semibold text-primary">{t('relics.title')}</h2>
                 <p className="text-sm text-muted-foreground">{t('relics.description')}</p>
-            </header>
+            </header> */}
 
             <label className="col-span-full flex flex-col md:flex-row md:items-center gap-1 md:gap-4">
                 <span className="text-sm whitespace-nowrap">{t('relics.set')}</span>
@@ -98,7 +98,7 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
             </label>
 
             {/*Main stats*/}
-            <div>
+            <section>
                 <h3 className="text-lg font-semibold">{t('relics.mainStats')}</h3>
                 <form onSubmit={handleAddRelic} className="flex flex-col sm:flex-row md:items-center gap-2 md:gap-4 mb-4">
                     {/* Piece selection */}
@@ -143,10 +143,10 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
                         </div>
                     ))}
                 </div>
-            </div>
+            </section>
 
             {/*Sub Stats*/}
-            <div>
+            <section>
                 <h3 className="text-lg font-semibold">{t('relics.subStats')}</h3>
                 <form onSubmit={handleAddSubStat} className="flex flex-col sm:flex-row md:items-center gap-2 md:gap-4 mb-4" >
                     <Select name="stat">
@@ -173,7 +173,7 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
                         </div>
                     ))}
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
     )
 }

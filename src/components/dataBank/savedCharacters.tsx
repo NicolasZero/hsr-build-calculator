@@ -15,6 +15,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
+import { useTranslation } from "react-i18next"
 import uhEtoBleh from '@/assets/uh_eto_bleh.webp'
 
 const PAGE_SIZE = 24
@@ -25,6 +26,7 @@ const viewModeOptions: CharacterViewMode[] = ["large", "medium", "small", "list"
 export default function SavedCharactersPage() {
     const { savedCharacters } = useTeam()
     const { loadCharacter, deleteCharacter, characterId, isLoading, error } = useCharacter()
+    const { t } = useTranslation("dataBank")
     const navigate = useNavigate()
     const [searchTerm, setSearchTerm] = useState("")
     const [viewMode, setViewMode] = useState<CharacterViewMode>(() => {
@@ -83,7 +85,7 @@ export default function SavedCharactersPage() {
         if (loaded) {
             navigate("/")
         } else {
-            toast.error(`No se pudo cargar "${character.name}" para editarlo.`)
+            toast.error(t("dataBank.characterLoadFailed", { name: character.name }))
         }
     }
 
@@ -97,7 +99,7 @@ export default function SavedCharactersPage() {
         if (deleted) {
             setCharacterToDelete(null)
         } else {
-            toast.error(`No se pudo eliminar "${characterToDelete.name}". Inténtalo de nuevo.`)
+            toast.error(t("dataBank.characterDeleteFailed", { name: characterToDelete.name }))
         }
     }
 
@@ -107,35 +109,35 @@ export default function SavedCharactersPage() {
                 <div>
                     <div className="flex items-center gap-2 text-2xl">
                         <FolderUserIcon className="text-primary" />
-                        <h2 className=" font-semibold">Personajes registrados</h2>
+                        <h2 className=" font-semibold">{t("dataBank.savedCharactersTitle")}</h2>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Revisa, edita o elimina tus personajes guardados.
+                        {t("dataBank.savedCharactersDescription")}
                     </p>
                 </div>
                 <Button type="button" onClick={() => navigate("/")}>
-                    + Registrar
+                    + {t("dataBank.registerCharacter")}
                 </Button>
             </header>
 
             {error ? (
                 <div className="border border-destructive/50 bg-destructive/5 p-6 text-center">
-                    <p className="font-medium text-destructive">No se pudieron cargar los personajes</p>
+                    <p className="font-medium text-destructive">{t("dataBank.charactersLoadError")}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{error}</p>
                 </div>
             ) : isLoading ? (
                 <div className="border border-dashed p-10 text-center">
-                    <p className="text-sm text-muted-foreground">Cargando personajes guardados...</p>
+                    <p className="text-sm text-muted-foreground">{t("dataBank.loadingCharacters")}</p>
                 </div>
             ) : savedCharacters.length === 0 ? (
                 <section className="border border-dashed p-10 text-center">
                     <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
-                    <h2 className="font-semibold">Todavía no hay personajes guardados</h2>
+                    <h2 className="font-semibold">{t("dataBank.noSavedCharacters")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Crea un personaje en el constructor para verlo aquí.
+                        {t("dataBank.noSavedCharactersDescription")}
                     </p>
                     <Button type="button" className="mt-4" onClick={() => navigate("/")}>
-                        Ir al registro de personaje
+                        {t("dataBank.goToCharacterRegistration")}
                     </Button>
                 </section>
             ) : (
@@ -149,8 +151,8 @@ export default function SavedCharactersPage() {
                         <Input
                             type="search"
                             name="search_character"
-                            placeholder="Buscar por nombre..."
-                            aria-label="Buscar personajes por nombre"
+                            placeholder={t("dataBank.searchCharacters")}
+                            aria-label={t("dataBank.searchCharactersAriaLabel")}
                             autoComplete="off"
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
@@ -159,7 +161,7 @@ export default function SavedCharactersPage() {
                     </section>
 
                     {/* Botones para cambiar la visualizacion */}
-                    <section className="flex flex-wrap gap-2" role="group" aria-label="Modo de visualización">
+                    <section className="flex flex-wrap gap-2" role="group" aria-label={t("dataBank.viewModeLabel")}>
                         {viewModeOptions.map((mode) => (
                             <Button
                                 key={mode}
@@ -167,6 +169,7 @@ export default function SavedCharactersPage() {
                                 size="icon-lg"
                                 variant={viewMode === mode ? "default" : "outline"}
                                 aria-pressed={viewMode === mode}
+                                aria-label={t(`dataBank.viewMode${mode[0].toUpperCase()}${mode.slice(1)}`)}
                                 onClick={() => setViewMode(mode)}
                             >
                                 {mode == "large" ? <ImageSquareIcon /> : mode == "medium" ? <GridFourIcon /> : mode == "small" ? <GridNineIcon /> : <ListBulletsIcon />}
@@ -177,21 +180,21 @@ export default function SavedCharactersPage() {
                     {filteredCharacters.length === 0 ? (
                         <div className="border border-dashed p-10 text-center">                          
                             <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
-                            <h2 className="font-semibold">No se encontraron personajes</h2>
+                            <h2 className="font-semibold">{t("dataBank.noCharactersFound")}</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                No hay personajes que coincidan con "{searchTerm.trim()}".
+                                {t("dataBank.noCharactersFoundDescription", { name: searchTerm.trim() })}
                             </p>
                         </div>
                     ) : (
                         <>
                             {viewMode === "list" ? (
                                 <div className="overflow-x-auto border">
-                                    <table aria-label="Personajes guardados" className="w-full text-left text-sm">
+                                    <table aria-label={t("dataBank.savedCharactersTitle")} className="w-full text-left text-sm">
                                         <thead className="bg-muted/40">
                                             <tr className="border-b">
-                                                <th scope="col" className="px-4 py-3 font-medium">Nombre</th>
-                                                <th scope="col" className="px-4 py-3 font-medium">Detalles</th>
-                                                <th scope="col" className="px-4 py-3 text-right font-medium">Opciones</th>
+                                                <th scope="col" className="px-4 py-3 font-medium">{t("dataBank.name")}</th>
+                                                <th scope="col" className="px-4 py-3 font-medium">{t("dataBank.details")}</th>
+                                                <th scope="col" className="px-4 py-3 text-right font-medium">{t("dataBank.options")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -211,7 +214,7 @@ export default function SavedCharactersPage() {
                                 </div>
                             ) : (
                                 <section
-                                    aria-label="Personajes guardados"
+                                    aria-label={t("dataBank.savedCharactersTitle")}
                                     className={
                                         viewMode === "large"
                                             ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -235,26 +238,23 @@ export default function SavedCharactersPage() {
                             )}
                             <div ref={loadMoreRef} className="py-2 text-center text-sm text-muted-foreground" aria-live="polite">
                                 {hasMoreCharacters
-                                    ? `Mostrando ${visibleCharacters.length} de ${filteredCharacters.length} personajes`
-                                    : `Se encontraron ${filteredCharacters.length} personajes`}
+                                    ? t("dataBank.showingCharacters", { visible: visibleCharacters.length, total: filteredCharacters.length })
+                                    : t("dataBank.foundCharacters", { count: filteredCharacters.length })}
                             </div>
                         </>
                     )}
                 </>
             )}
 
-            {/* Modal para eliminar personaje */}
             <Dialog
                 open={characterToDelete !== null}
                 onOpenChange={(open) => { if (!open && !isDeleting) setCharacterToDelete(null) }}
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>¿Eliminar personaje?</DialogTitle>
+                        <DialogTitle>{t("dataBank.confirmDeleteCharacterTitle")}</DialogTitle>
                         <DialogDescription>
-                            Se eliminará permanentemente a
-                            <span className="font-semibold text-foreground"> {characterToDelete?.name}</span>.
-                            Esta acción no se puede deshacer.
+                            {t("dataBank.confirmDeleteCharacterDescription", { name: characterToDelete?.name })}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex justify-end gap-2">
@@ -264,7 +264,7 @@ export default function SavedCharactersPage() {
                             onClick={() => setCharacterToDelete(null)}
                             disabled={isDeleting}
                         >
-                            Cancelar
+                            {t("dataBank.cancel")}
                         </Button>
                         <Button
                             type="button"
@@ -272,7 +272,7 @@ export default function SavedCharactersPage() {
                             onClick={() => void handleDelete()}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? "Eliminando..." : "Eliminar"}
+                            {isDeleting ? t("dataBank.deleting") : t("dataBank.delete")}
                         </Button>
                     </div>
                 </DialogContent>

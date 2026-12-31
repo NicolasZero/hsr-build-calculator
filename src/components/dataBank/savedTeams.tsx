@@ -30,7 +30,7 @@ import uhEtoBleh from '@/assets/uh_eto_bleh.webp'
 
 export default function SavedTeamsPage() {
     const { teams, savedCharacters, buildsById, loadTeam, deleteTeam, isLoading, error } = useTeam()
-    const { t } = useTranslation()
+    const { t } = useTranslation("dataBank")
     const navigate = useNavigate()
     const [nameSearch, setNameSearch] = useState("")
     const [memberFilter, setMemberFilter] = useState("all")
@@ -178,7 +178,7 @@ export default function SavedTeamsPage() {
                                 return (
                                     <article key={team.id} className="flex min-w-0 flex-col gap-4 border bg-card p-4">
                                         <div className="min-w-0">
-                                            <h3 className="break-words text-lg font-semibold">{team.name}</h3>
+                                            <h3 className="wrap-break-word text-lg font-semibold">{team.name}</h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {t("dataBank.teamMemberCount", { count: team.characters.length })}
                                             </p>
@@ -187,7 +187,7 @@ export default function SavedTeamsPage() {
                                             {members.map((member, index) => (
                                                 <li
                                                     key={`${team.id}-${team.characters[index]}-${index}`}
-                                                    className="max-w-full break-words border bg-muted/40 px-2 py-1 text-sm"
+                                                    className="max-w-full wrap-break-word border bg-muted/40 px-2 py-1 text-sm"
                                                 >
                                                     {member}
                                                 </li>

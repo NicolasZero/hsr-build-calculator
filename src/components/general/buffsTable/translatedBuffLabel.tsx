@@ -1,17 +1,29 @@
 import { useTranslation } from "react-i18next"
+import type { BuffType } from "@/schema/buffData"
+import type { AttackType, Element } from "@/schema/statsData"
+import { getBuffLabel } from "@/utils/buffLabel"
 
 interface TranslatedBuffLabelProps {
     translationKey: string
     slot?: number
     detailTranslationKey?: string
+    buff?: BuffType
+    element?: Element
+    attackType?: AttackType
 }
 
-export default function TranslatedBuffLabel({ translationKey, slot, detailTranslationKey }: TranslatedBuffLabelProps) {
+export default function TranslatedBuffLabel({
+    translationKey,
+    slot,
+    detailTranslationKey,
+    buff,
+    element,
+    attackType,
+}: TranslatedBuffLabelProps) {
     const { t } = useTranslation("stats")
-    const label = slot === undefined
-        ? t(translationKey)
-        : t("buffs.targets.targetCharacterWithSlot", { slot })
-    return detailTranslationKey
-        ? `${label} (${t(detailTranslationKey)})`
-        : label
+    if (slot !== undefined) return t("buffs.targets.targetCharacterWithSlot", { slot })
+    if (buff) return getBuffLabel(t, buff, element, attackType)
+
+    const label = t(translationKey)
+    return detailTranslationKey ? `${label} (${t(detailTranslationKey)})` : label
 }

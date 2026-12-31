@@ -94,13 +94,13 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
                                     label: t(`elements.${element}`),
                                     value: total.elementalDmg[element] ?? 0,
                                 }))
-                                // .filter((item) => item.value !== 0)
+                            // .filter((item) => item.value !== 0)
                             const typeDamageItems = attackType
                                 .map((type) => ({
                                     label: t(`battle.attackType.${type}`),
                                     value: total.typeDamage[type] ?? 0,
                                 }))
-                                // .filter((item) => item.value !== 0)
+                            // .filter((item) => item.value !== 0)
                             const individualDamageItems = [
                                 ...elementalDamageItems,
                                 ...typeDamageItems,
@@ -108,11 +108,11 @@ export default function TotalStats({ total, character }: TotalStatsProps) {
 
                             return (
                                 <li key={item.buff}>
-                                            {t(`buffs.types.${item.buff}`)}: {bonusVal}% {" "}
-                                            <span className="text-xs text-primary">
-                                                ({allDamage.toFixed(1)}%)
-                                            </span>
-                                            <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
+                                    {t(`buffs.types.${item.buff}`)}: {bonusVal}% {" "}
+                                    <span className="text-xs text-primary">
+                                        +({allDamage.toFixed(1)}%)
+                                    </span>
+                                    <MoreInfo title={t(`buffs.types.${item.buff}`)} description={t(`buffs.fullName.${item.buff}`)} />
                                     <details className="text-sm text-muted-foreground">
                                         <summary>Más info</summary>
                                         <ul className="p-1 border border-dotted">
