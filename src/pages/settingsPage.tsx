@@ -20,13 +20,19 @@ import { useTheme } from "@/components/layout/theme-context"
 import { useCharacter, useTeam } from "@/contexts/teamContext"
 import {
     obtenerPersonajes,
+    obtenerConosLuz,
+    obtenerReliquias,
     limpiarBaseDeDatos,
     exportarBaseDeDatosCompleta,
     exportarPersonajePorId,
+    exportarConoLuzPorId,
+    exportarReliquiaPorId,
     importarDatos,
     type StoredCharacterBuild,
     type DatabaseExportData
 } from "@/lib/indexedDB"
+import type { StoredLightCone } from "@/schema/lightCone"
+import type { StoredRelic } from "@/schema/savedRelic"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"
@@ -49,6 +55,10 @@ export default function SettingsPage() {
 
     const [characters, setCharacters] = useState<StoredCharacterBuild[]>([])
     const [selectedCharId, setSelectedCharId] = useState<string>("")
+    const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
+    const [selectedLightConeId, setSelectedLightConeId] = useState<string>("")
+    const [relics, setRelics] = useState<StoredRelic[]>([])
+    const [selectedRelicId, setSelectedRelicId] = useState<string>("")
     const [isClearDialogOpen, setIsClearDialogOpen] = useState(false)
     const [isImportDialogOpen, setIsImportDialogOpen] = useState(false)
     const [pendingImportData, setPendingImportData] = useState<DatabaseExportData | null>(null)
@@ -56,32 +66,58 @@ export default function SettingsPage() {
     const [isProcessing, startTransition] = useTransition()
     const fileInputRef = useRef<HTMLInputElement>(null)
 
-    const loadLocalCharacters = async () => {
+    const loadLocalData = async () => {
         try {
-            const list = await obtenerPersonajes()
-            setCharacters(list)
+            const [characterList, lightConeList, relicList] = await Promise.all([
+                obtenerPersonajes(),
+                obtenerConosLuz(),
+                obtenerReliquias(),
+            ])
+            setCharacters(characterList)
             setSelectedCharId((current) =>
-                current || (list.length > 0 ? String(list[0].id) : "")
+                characterList.some((item) => String(item.id) === current)
+                    ? current
+                    : characterList.length > 0 ? String(characterList[0].id) : ""
+            )
+            setLightCones(lightConeList)
+            setSelectedLightConeId((current) =>
+                lightConeList.some((item) => String(item.id) === current)
+                    ? current
+                    : lightConeList.length > 0 ? String(lightConeList[0].id) : ""
+            )
+            setRelics(relicList)
+            setSelectedRelicId((current) =>
+                relicList.some((item) => String(item.id) === current)
+                    ? current
+                    : relicList.length > 0 ? String(relicList[0].id) : ""
             )
         } catch {
-            toast.error("No se pudieron cargar los personajes guardados")
+            toast.error("No se pudieron cargar los datos guardados")
         }
     }
 
     useEffect(() => {
         let cancelled = false
 
-        obtenerPersonajes()
-            .then((list) => {
+        Promise.all([obtenerPersonajes(), obtenerConosLuz(), obtenerReliquias()])
+            .then(([characterList, lightConeList, relicList]) => {
                 if (cancelled) return
-                setCharacters(list)
+                setCharacters(characterList)
                 setSelectedCharId((current) =>
-                    current || (list.length > 0 ? String(list[0].id) : "")
+                    current || (characterList.length > 0 ? String(characterList[0].id) : "")
+                )
+                setLightCones(lightConeList)
+                setSelectedLightConeId((current) =>
+                    current || (lightConeList.length > 0 ? String(lightConeList[0].id) : "")
+                )
+                setRelics(relicList)
+                setSelectedRelicId((current) =>
+                    current || (relicList.length > 0 ? String(relicList[0].id) : "")
                 )
             })
             .catch(() => {
                 if (!cancelled) {
-                    toast.error("No se pudieron cargar los personajes guardados")
+                    toast.error("No se pudieron cargar los datos guardados")
                 }
             })
 
@@ -152,6 +188,50 @@ export default function SettingsPage() {
         }
     }
 
+    const handleExportSingleLightCone = async () => {
+        const id = Number(selectedLightConeId)
+        if (!id) {
+            toast.warning("Selecciona un cono de luz para exportar")
+            return
+        }
+
+        try {
+            const data = await exportarConoLuzPorId(id)
+            if (!data) {
+                toast.error("No se encontró el cono de luz seleccionado")
+                return
+            }
+            const lightConeName = data.lightCones?.[0]?.name || `cono_${id}`
+            const safeName = lightConeName.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase()
+            triggerDownload(data, `cono_${safeName}.json`)
+            toast.success(`Cono de luz "${lightConeName}" exportado correctamente`)
+        } catch {
+            toast.error("Error al exportar el cono de luz")
+        }
+    }
+
+    const handleExportSingleRelic = async () => {
+        const id = Number(selectedRelicId)
+        if (!id) {
+            toast.warning("Selecciona una reliquia para exportar")
+            return
+        }
+
+        try {
+            const data = await exportarReliquiaPorId(id)
+            if (!data) {
+                toast.error("No se encontró la reliquia seleccionada")
+                return
+            }
+            const relicName = data.relics?.[0]?.name || `reliquia_${id}`
+            const safeName = relicName.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase()
+            triggerDownload(data, `reliquia_${safeName}.json`)
+            toast.success(`Reliquia "${relicName}" exportada correctamente`)
+        } catch {
+            toast.error("Error al exportar la reliquia")
+        }
+    }
+
     const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0]
         if (!file) return
@@ -186,7 +266,7 @@ export default function SettingsPage() {
                 await refreshSavedCharacters()
                 await refreshLightCones()
                 await refreshTeams()
-                await loadLocalCharacters()
+                await loadLocalData()
                 setIsImportDialogOpen(false)
                 setPendingImportData(null)
                 toast.success(
@@ -208,6 +288,10 @@ export default function SettingsPage() {
                 await refreshTeams()
                 setCharacters([])
                 setSelectedCharId("")
+                setLightCones([])
+                setSelectedLightConeId("")
+                setRelics([])
+                setSelectedRelicId("")
                 setIsClearDialogOpen(false)
                 toast.success("Base de datos limpiada correctamente")
             } catch {
@@ -377,6 +461,84 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
+                    {/* EXPORTAR CONO DE LUZ INDIVIDUAL */}
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
+                        <div className="space-y-1">
+                            <h4 className="text-sm font-semibold flex items-center gap-1.5">
+                                <DownloadSimpleIcon size={18} />
+                                Exportar cono de luz individual
+                            </h4>
+                            <p className="text-xs text-muted-foreground">
+                                Selecciona un cono de luz guardado para exportarlo por separado.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Select
+                                value={selectedLightConeId}
+                                onValueChange={setSelectedLightConeId}
+                                disabled={lightCones.length === 0}
+                            >
+                                <SelectTrigger className="w-full sm:w-50">
+                                    <SelectValue placeholder={lightCones.length === 0 ? "Sin conos de luz" : "Selecciona cono"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {lightCones.map((lightCone) => (
+                                        <SelectItem key={lightCone.id} value={String(lightCone.id)}>
+                                            {lightCone.name || "Sin nombre"}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button
+                                onClick={handleExportSingleLightCone}
+                                variant="outline"
+                                disabled={lightCones.length === 0 || !selectedLightConeId}
+                                className="shrink-0"
+                            >
+                                Exportar
+                            </Button>
+                        </div>
+                    </div>
+
+                    {/* EXPORTAR RELIQUIA INDIVIDUAL */}
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
+                        <div className="space-y-1">
+                            <h4 className="text-sm font-semibold flex items-center gap-1.5">
+                                <DownloadSimpleIcon size={18} />
+                                Exportar reliquia individual
+                            </h4>
+                            <p className="text-xs text-muted-foreground">
+                                Selecciona un set de reliquias guardado para exportarlo por separado.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Select
+                                value={selectedRelicId}
+                                onValueChange={setSelectedRelicId}
+                                disabled={relics.length === 0}
+                            >
+                                <SelectTrigger className="w-full sm:w-50">
+                                    <SelectValue placeholder={relics.length === 0 ? "Sin reliquias" : "Selecciona reliquia"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {relics.map((relic) => (
+                                        <SelectItem key={relic.id} value={String(relic.id)}>
+                                            {relic.name || "Sin nombre"}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button
+                                onClick={handleExportSingleRelic}
+                                variant="outline"
+                                disabled={relics.length === 0 || !selectedRelicId}
+                                className="shrink-0"
+                            >
+                                Exportar
+                            </Button>
+                        </div>
+                    </div>
+
                     {/* IMPORTAR ARCHIVO */}
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-muted/50 border">
                         <div className="space-y-1">
@@ -385,7 +547,7 @@ export default function SettingsPage() {
                                 Importar datos desde JSON
                             </h4>
                             <p className="text-xs text-muted-foreground">
-                                Carga personajes o copias de seguridad completas desde un archivo .json.
+                                Carga personajes, conos de luz, reliquias o copias de seguridad completas desde un archivo .json.
                             </p>
                         </div>
                         <div>
@@ -442,7 +604,7 @@ export default function SettingsPage() {
                             Esta acción eliminará de forma irreversible todos los personajes guardados y equipos de tu navegador. Te recomendamos exportar una copia antes de continuar.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="gap-2 sm:gap-0">
+                    <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setIsClearDialogOpen(false)} disabled={isProcessing}>
                             Cancelar
                         </Button>
@@ -462,15 +624,23 @@ export default function SettingsPage() {
                             Confirmar importación de datos
                         </DialogTitle>
                         <DialogDescription>
-                            Se detectaron{" "}
-                            <span className="font-semibold text-foreground">
-                                {pendingImportData?.characters.length ?? 0} personaje(s)
-                            </span>{" "}
-                            y{" "}
-                            <span className="font-semibold text-foreground">
-                                {pendingImportData?.teams?.length ?? 0} equipo(s)
-                            </span>{" "}
-                            en el archivo.
+                            <ul>Se detectaron en el archivo:
+                                <li className="font-semibold text-foreground">
+                                    {pendingImportData?.characters.length ?? 0} personaje(s)
+                                </li>
+
+                                <li className="font-semibold text-foreground">
+                                    {pendingImportData?.teams?.length ?? 0} equipo(s)
+                                </li>
+
+                                <li className="font-semibold text-foreground">
+                                    {pendingImportData?.lightCones?.length ?? 0} cono(s) de luz
+                                </li>
+
+                                <li className="font-semibold text-foreground">
+                                    {pendingImportData?.relics?.length ?? 0} artefactos(s)
+                                </li>
+                            </ul>
                         </DialogDescription>
                     </DialogHeader>
 
@@ -489,7 +659,7 @@ export default function SettingsPage() {
                                 <div>
                                     <div className="text-sm font-semibold">Combinar (Recomendado)</div>
                                     <div className="text-xs text-muted-foreground">
-                                        Agrega los personajes y equipos nuevos sin borrar tus datos actuales.
+                                        Agrega los datos del archivo sin borrar tus datos actuales.
                                     </div>
                                 </div>
                             </label>
@@ -512,7 +682,7 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    <DialogFooter className="gap-2 sm:gap-0">
+                    <DialogFooter className="gap-2">
                         <Button
                             variant="outline"
                             onClick={() => {
@@ -532,4 +702,3 @@ export default function SettingsPage() {
         </main>
     )
 }
-

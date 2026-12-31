@@ -20,7 +20,7 @@ import type { EnemyData } from "@/schema/enemyData"
 import type { AttackTarget, AttackType, Element } from "@/schema/statsData"
 import type { StoredTeam } from "@/lib/indexedDB"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
-import TeamCharacterModal from "@/components/myTeam/teamCharacterModal"
+import CharacterPickerModal from "@/components/characters/CharacterPickerModal"
 import { calculateDamage, getStatValue, type DamageType } from "@/utils/calculateDamage"
 import { getCharacterName } from "@/lib/characterBuild"
 import { calculateTotalStats } from "@/utils/calculateTotalStats"
@@ -1006,7 +1006,7 @@ export default function DamageCalculatorPage() {
                 onOpenChange={setIsLoadTeamOpen}
                 onTeamSelect={handleTeamLoaded}
             />
-            <TeamCharacterModal
+            <CharacterPickerModal
                 open={isCharacterModalOpen}
                 onOpenChange={setIsCharacterModalOpen}
                 characters={savedCharacters}

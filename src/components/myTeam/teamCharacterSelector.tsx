@@ -6,7 +6,7 @@ import type { SavedCharacterBuild } from "@/lib/indexedDB"
 import { getCharacterKey, getCharacterName } from "@/lib/characterBuild"
 import { TEAM_SIZE } from "@/const/team"
 import { Button } from "@/components/ui/button"
-import TeamCharacterModal from "@/components/myTeam/teamCharacterModal"
+import CharacterPickerModal from "@/components/characters/CharacterPickerModal"
 import TeamCharacterCard from "@/components/myTeam/teamCharacterCard"
 import { toast } from "sonner"
 
@@ -118,7 +118,7 @@ export default function TeamCharacterSelector() {
                 </div>
             )}
 
-            <TeamCharacterModal
+            <CharacterPickerModal
                 open={activeSlot !== null}
                 onOpenChange={(open) => !open && setActiveSlot(null)}
                 characters={modalCharacters}

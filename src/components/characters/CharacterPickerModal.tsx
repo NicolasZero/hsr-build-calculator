@@ -10,7 +10,7 @@ import { useBlobUrl } from "@/hooks/useBlobUrl"
 
 const PAGE_SIZE = 24
 
-interface TeamCharacterModalProps {
+interface CharacterPickerModalProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     characters: SavedCharacterBuild[]
@@ -32,13 +32,13 @@ function CharacterAvatar({ character }: { character: SavedCharacterBuild }) {
     )
 }
 
-export default function TeamCharacterModal({
+export default function CharacterPickerModal({
     open,
     onOpenChange,
     characters,
     onSelect,
     description = "Elige una build guardada para agregarla a tu equipo.",
-}: TeamCharacterModalProps) {
+}: CharacterPickerModalProps) {
     const [searchTerm, setSearchTerm] = useState("")
     const [pagination, setPagination] = useState({ searchTerm: "", visibleCount: PAGE_SIZE })
     const loadMoreRef = useRef<HTMLDivElement>(null)

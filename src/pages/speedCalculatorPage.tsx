@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { CalculatorIcon, FolderOpenIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
-import TeamCharacterModal from "@/components/myTeam/teamCharacterModal"
+import CharacterPickerModal from "@/components/characters/CharacterPickerModal"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -217,7 +217,9 @@ export default function SpeedCalculatorPage() {
     const [calculationMode, setCalculationMode] = useState<CalculationMode>("actions")
     const [gameMode, setGameMode] = useState<GameMode>("moc")
     const [cycleCount, setCycleCount] = useState("2")
-    const [manualSpeed, setManualSpeed] = useState("134")
+    const [manualBaseSpeed, setManualBaseSpeed] = useState("134")
+    const [manualPercentSpeed, setManualPercentSpeed] = useState("0")
+    const [manualFlatSpeed, setManualFlatSpeed] = useState("0")
     const [selectedCharacterId, setSelectedCharacterId] = useState("")
     const [selectedMemberId, setSelectedMemberId] = useState("")
     const [targetActions, setTargetActions] = useState("5")
@@ -242,8 +244,20 @@ export default function SpeedCalculatorPage() {
             selectedCharacter.relics
         ).total
         : undefined
+    const manualBase = parseNumber(manualBaseSpeed)
+    const manualPercent = parseNumber(manualPercentSpeed)
+    const manualFlat = parseNumber(manualFlatSpeed)
+    const validManualSpeed = manualBase !== null
+        && manualBase >= 0
+        && manualPercent !== null
+        && manualPercent >= 0
+        && manualFlat !== null
+        && manualFlat >= 0
+    const calculatedManualSpeed = validManualSpeed
+        ? manualBase! * (1 + manualPercent! / 100) + manualFlat!
+        : null
     const sourceSpeed = inputSource === "manual"
-        ? parseNumber(manualSpeed)
+        ? calculatedManualSpeed
         : inputSource === "character" && selectedCharacter && selectedCharacterStats
             ? (Number(selectedCharacter.character.spd) || 0) * (1 + selectedCharacterStats.spdPercent / 100)
             : inputSource === "team" && selectedMember && selectedTeamSpeed !== undefined
@@ -289,6 +303,13 @@ export default function SpeedCalculatorPage() {
         : null
     const calculationSpeed = calculationMode === "speed" ? requiredSpeed : sourceSpeed
     const validSpeed = calculationSpeed !== null && calculationSpeed >= 0
+    const cumulativeAdvance = validPeriod
+        ? (validFirstAdvance ?? 0) / 100
+            + (gameMode === "apoc" ? 0 : (validNextAdvance ?? 0) / 100 * Math.max(0, periodCount - 1))
+        : 0
+    const approximateRequiredSpeed = validTarget && totalAV > 0
+        ? Math.max(0, (validTargetActions! - cumulativeAdvance) * 10000 / totalAV)
+        : null
 
     const cycleResults: CycleResult[] = validInputs && validSpeed
         ? simulateCycles({ ...simBaseOptions, speed: calculationSpeed })
@@ -385,16 +406,45 @@ export default function SpeedCalculatorPage() {
                     </Field>
 
                     {inputSource === "manual" && (
-                        <Field label="Velocidad total">
-                            <Input
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={manualSpeed}
-                                onChange={(event) => setManualSpeed(event.target.value)}
-                                placeholder="Ej. 134"
-                            />
-                        </Field>
+                        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+                            <Field label="SPD base">
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="any"
+                                    value={manualBaseSpeed}
+                                    onChange={(event) => setManualBaseSpeed(event.target.value)}
+                                    placeholder="Ej. 134"
+                                    aria-invalid={manualBase === null || manualBase < 0}
+                                />
+                            </Field>
+                            <Field label="SPD porcentual (%)">
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="any"
+                                    value={manualPercentSpeed}
+                                    onChange={(event) => setManualPercentSpeed(event.target.value)}
+                                    aria-invalid={manualPercent === null || manualPercent < 0}
+                                />
+                            </Field>
+                            <Field label="SPD plana">
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="any"
+                                    value={manualFlatSpeed}
+                                    onChange={(event) => setManualFlatSpeed(event.target.value)}
+                                    aria-invalid={manualFlat === null || manualFlat < 0}
+                                />
+                            </Field>
+                            <p className="text-xs text-muted-foreground sm:col-span-3">
+                                SPD total = SPD base × (1 + SPD%) + SPD plana
+                                {calculatedManualSpeed !== null && (
+                                    <>. Resultado: <strong>{formatNumber(calculatedManualSpeed)}</strong> SPD.</>
+                                )}
+                            </p>
+                        </div>
                     )}
 
                     {inputSource === "character" && (
@@ -443,7 +493,7 @@ export default function SpeedCalculatorPage() {
                         </div>
                     )}
 
-                    <Field label="AA acumulado en el primer ciclo (%)">
+                    <Field label="Adelanto al iniciar el primer ciclo (%)">
                         <Input
                             type="number"
                             min={0}
@@ -453,7 +503,7 @@ export default function SpeedCalculatorPage() {
                         />
                     </Field>
                     {gameMode !== "apoc" && (
-                        <Field label="AA adicional en cada ciclo siguiente (%)">
+                        <Field label="Adelanto adicional al iniciar cada ciclo siguiente (%)">
                             <Input
                                 type="number"
                                 min={0}
@@ -463,7 +513,7 @@ export default function SpeedCalculatorPage() {
                             />
                         </Field>
                     )}
-                    <Field label="Retraso de acción por ciclo (%)">
+                    <Field label="Retraso al iniciar cada ciclo (%)">
                         <Input
                             type="number"
                             min={0}
@@ -492,7 +542,7 @@ export default function SpeedCalculatorPage() {
                 <CardHeader>
                     <CardTitle>Resultado</CardTitle>
                     <CardDescription>
-                        Simulación turno a turno según action_value.md (AV base = 10.000 / SPD, adelantos/retrasos con piso en 0).
+                        La simulación conserva el AV restante, aplica adelantos y retrasos usando el AV base y reinicia el AV después de cada acción.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -524,6 +574,12 @@ export default function SpeedCalculatorPage() {
                                 Velocidad mínima para {formatNumber(validTargetActions!)} acciones en {gameMode === "apoc" ? "la barra de 2000 AV" : `${periodCount} ciclo(s)`}
                             </p>
                             <p className="mt-1 text-3xl font-bold text-primary">{formatNumber(requiredSpeed)}</p>
+                            {approximateRequiredSpeed !== null && (validDelay ?? 0) === 0 && (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Estimación acumulada: {formatNumber(approximateRequiredSpeed)} SPD.
+                                    {" "}El resultado anterior usa la simulación turno a turno.
+                                </p>
+                            )}
                             {sourceSpeed !== null && (
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     Velocidad seleccionada: {formatNumber(sourceSpeed)}
@@ -532,14 +588,23 @@ export default function SpeedCalculatorPage() {
                         </div>
                     )}
                     {calculationMode === "actions" && sourceSpeed !== null && validInputs && (
-                        <div className="border bg-primary/5 p-4">
-                            <p className="text-sm text-muted-foreground">Acciones totales en el periodo</p>
-                            <p className="mt-1 text-3xl font-bold text-primary">
-                                {cycleResults.at(-1)?.totalActions ?? 0}
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Velocidad calculada: {formatNumber(sourceSpeed)}
-                            </p>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="border bg-primary/5 p-4">
+                                <p className="text-sm text-muted-foreground">Acciones totales</p>
+                                <p className="mt-1 text-3xl font-bold text-primary">
+                                    {cycleResults.at(-1)?.totalActions ?? 0}
+                                </p>
+                            </div>
+                            <div className="border p-4">
+                                <p className="text-sm text-muted-foreground">Velocidad total</p>
+                                <p className="mt-1 text-2xl font-semibold">{formatNumber(sourceSpeed)} SPD</p>
+                            </div>
+                            <div className="border p-4">
+                                <p className="text-sm text-muted-foreground">AV base</p>
+                                <p className="mt-1 text-2xl font-semibold">
+                                    {sourceSpeed > 0 ? formatNumber(10000 / sourceSpeed) : "—"} AV
+                                </p>
+                            </div>
                         </div>
                     )}
 
@@ -581,7 +646,7 @@ export default function SpeedCalculatorPage() {
                 onTeamSelect={handleTeamSelect}
                 allowDelete={false}
             />
-            <TeamCharacterModal
+            <CharacterPickerModal
                 open={isCharacterModalOpen}
                 onOpenChange={setIsCharacterModalOpen}
                 characters={savedCharacters}

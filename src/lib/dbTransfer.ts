@@ -5,7 +5,7 @@ import type { StoredRelic } from "@/schema/savedRelic"
 export interface DatabaseExportData {
     version: number
     exportedAt: string
-    type: "full" | "character"
+    type: "full" | "character" | "lightCone" | "relic"
     characters: StoredCharacterBuild[]
     teams?: StoredTeam[]
     lightCones?: StoredLightCone[]

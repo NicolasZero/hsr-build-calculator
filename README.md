@@ -4,6 +4,10 @@ Herramienta para crear y comparar builds de personajes de Honkai: Star Rail.
 
 ## Funcionalidades
 
+### Página de bienvenida
+
+La página principal ofrece accesos directos para crear personajes, artefactos y conos de luz. La creación de equipos está disponible desde el encabezado.
+
 ### Registrar personajes
 
 Permite configurar las estadísticas base, artefactos, conos de luz, reliquias y buffs de un personaje. Los personajes pueden guardarse y editarse posteriormente.
@@ -33,7 +37,6 @@ Calcula acciones por ciclo y velocidad requerida según el modo de juego, los ci
 
 ## Próximas funcionalidades
 
-- Crear conos de luz.
 - Comparar personajes o equipos.
 - Simular combates.
 - Agregar favoritos y filtros para buscar personajes y equipos.

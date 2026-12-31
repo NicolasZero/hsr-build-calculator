@@ -4,6 +4,7 @@ import Layout from './components/layout/layout'
 import { TeamProvider } from "@/contexts/TeamProvider";
 
 import CharacterBuilderPage from '@/pages/createCharacterPage'
+import HomePage from '@/pages/home'
 
 // import MaintenancePage from './pages/maintenance'
 
@@ -25,11 +26,14 @@ function App() {
     <TeamProvider>
       <Routes>
         <Route path='/' element={<Layout />}>
-          <Route index element={<CharacterBuilderPage />} />
+          <Route index element={<HomePage />} />
+          <Route path='create/charaters' element={<CharacterBuilderPage />} />
+          <Route path='create/relics' element={<CreateRelicPage />} />
+          <Route path='create/light-cones' element={<CreateLightConePage />} />
           <Route path='characters' element={<SavedCharactersPage />} />
           <Route path='data-bank' element={<DataBankPage />} />
-          <Route path='light-cones' element={<CreateLightConePage />} />
-          <Route path='relics' element={<CreateRelicPage />} />
+          <Route path='light-cones' element={<Navigate to='/create/light-cones' replace />} />
+          <Route path='relics' element={<Navigate to='/create/relics' replace />} />
           <Route path='build-calc' element={<MaintenancePage />} />
           <Route path='dmg-calc' element={<DamageCalculatorPage />} />
           <Route path='speed-calc' element={<SpeedCalculatorPage />} />

@@ -518,6 +518,36 @@ export const exportarPersonajePorId = async (id: number): Promise<DatabaseExport
 }
 
 /**
+ * Exporta un cono de luz individual por su id.
+ */
+export const exportarConoLuzPorId = async (id: number): Promise<DatabaseExportData | null> => {
+    const lightCone = (await obtenerConosLuz()).find((item) => item.id === id)
+    if (!lightCone) return null
+    return {
+        version: DB_VERSION,
+        exportedAt: new Date().toISOString(),
+        type: "lightCone",
+        characters: [],
+        lightCones: [lightCone],
+    }
+}
+
+/**
+ * Exporta una reliquia individual por su id.
+ */
+export const exportarReliquiaPorId = async (id: number): Promise<DatabaseExportData | null> => {
+    const relic = (await obtenerReliquias()).find((item) => item.id === id)
+    if (!relic) return null
+    return {
+        version: DB_VERSION,
+        exportedAt: new Date().toISOString(),
+        type: "relic",
+        characters: [],
+        relics: [relic],
+    }
+}
+
+/**
  * Importa datos a la base de datos (personajes y opcionalmente equipos).
  * Puede operar en modo 'merge' (añadir) o 'replace' (limpia antes).
  */

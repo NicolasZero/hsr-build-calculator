@@ -22,7 +22,7 @@ export default function BaseStats() {
     }
 
     return (
-        <section className="bg-muted/40 px-4 py-2 border flex flex-col sm:flex-row gap-4">
+        <section className="bg-muted/40 px-4 pb-3 pt-2 border flex flex-col sm:flex-row gap-4">
 
             <div className='w-full max-w-sm '>
                 <h2 className='font-semibold text-xl text-primary'>{t('baseStats.dataBasic')}</h2>

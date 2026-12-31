@@ -9,7 +9,7 @@ import BaseData from '@/components/characters/baseData'
 import EquippedBuffsSection from '@/components/general/equippedBuffsSection'
 import RelicSelector from '@/components/relic/relicSelector'
 import BuffsSelector from '@/components/general/buffsSelector'
-import TeamCharacterModal from '@/components/myTeam/teamCharacterModal'
+import CharacterPickerModal from '@/components/characters/CharacterPickerModal'
 import RelicPickerModal from '@/components/relic/relicPickerModal'
 import { getEquippedRelicSet } from '@/lib/relicBuild'
 import { guardarConoLuz, guardarReliquia } from '@/lib/indexedDB'
@@ -215,7 +215,7 @@ export default function TeamBuilderPage() {
                 <TotalStats className="bg-muted/40 px-4 py-2 border" />
             </Suspense>
 
-            <TeamCharacterModal
+            <CharacterPickerModal
                 open={isCharacterModalOpen}
                 onOpenChange={setIsCharacterModalOpen}
                 characters={savedCharacters}
