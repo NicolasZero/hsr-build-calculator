@@ -628,15 +628,12 @@ export default function SettingsPage() {
                                 <li className="font-semibold text-foreground">
                                     {pendingImportData?.characters.length ?? 0} personaje(s)
                                 </li>
-
                                 <li className="font-semibold text-foreground">
                                     {pendingImportData?.teams?.length ?? 0} equipo(s)
                                 </li>
-
                                 <li className="font-semibold text-foreground">
                                     {pendingImportData?.lightCones?.length ?? 0} cono(s) de luz
                                 </li>
-
                                 <li className="font-semibold text-foreground">
                                     {pendingImportData?.relics?.length ?? 0} artefactos(s)
                                 </li>

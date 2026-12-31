@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { CalculatorIcon, FolderOpenIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
 import CharacterPickerModal from "@/components/characters/CharacterPickerModal"
+import { SpeedCalculatorResults } from "@/components/speed/speedCalculatorResults"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -10,130 +11,19 @@ import { useTeam } from "@/contexts/teamContext"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
 import { getCharacterName } from "@/lib/characterBuild"
 import { calculateTotalStats } from "@/utils/calculateTotalStats"
+import {
+    calculateTotalSpeed,
+    findRequiredSpeed,
+    formatNumber,
+    GAME_MODES,
+    parseNumber,
+    simulateCycles,
+    type CalculationMode,
+    type CycleResult,
+    type GameMode,
+    type InputSource,
+} from "@/utils/speedCalculator"
 import type { SavedCharacterBuild, StoredTeam } from "@/lib/indexedDB"
-
-const GAME_MODES = {
-    moc: { label: "Salón olvidado (MoC)", firstCycleAV: 150, nextCycleAV: 100, maxCycles: 10 },
-    pf: { label: "Pura Ficción (PF)", firstCycleAV: 150, nextCycleAV: 100, maxCycles: 4 },
-    as: { label: "Arbitraje Atípico", firstCycleAV: 300, nextCycleAV: 100, maxCycles: 6 },
-    apoc: { label: "Espejismo Apocalíptico", firstCycleAV: 2000, nextCycleAV: 0, maxCycles: 1 },
-} as const
-
-type GameMode = keyof typeof GAME_MODES
-type InputSource = "manual" | "character" | "team"
-type CalculationMode = "actions" | "speed"
-
-interface CycleResult {
-    cycle: number
-    av: number
-    advance: number
-    actions: number
-    totalActions: number
-}
-
-interface SimulateOptions {
-    speed: number
-    periodCount: number
-    firstCycleAV: number
-    nextCycleAV: number
-    firstCycleAdvance: number
-    nextCycleAdvance: number
-    delayPercent: number
-}
-
-const EPS = 1e-9
-
-function simulateCycles({
-    speed,
-    periodCount,
-    firstCycleAV,
-    nextCycleAV,
-    firstCycleAdvance,
-    nextCycleAdvance,
-    delayPercent,
-}: SimulateOptions): CycleResult[] {
-    if (speed <= 0 || periodCount <= 0) {
-        return Array.from({ length: Math.max(0, periodCount) }, (_, i) => {
-            const cycle = i + 1
-            const av = firstCycleAV + nextCycleAV * i
-            const advance = (firstCycleAdvance + nextCycleAdvance * i) / 100
-            return { cycle, av, advance, actions: 0, totalActions: 0 }
-        })
-    }
-
-    const baseAV = 10000 / speed
-    let currentAV = baseAV
-    let totalActions = 0
-    const results: CycleResult[] = []
-
-    for (let cycle = 1; cycle <= periodCount; cycle++) {
-        const cycleLength = cycle === 1 ? firstCycleAV : nextCycleAV
-        const cumulativeAV = firstCycleAV + nextCycleAV * (cycle - 1)
-        const cycleAdvance = (cycle === 1 ? firstCycleAdvance : nextCycleAdvance) / 100
-        const cumulativeAdvance = (firstCycleAdvance + nextCycleAdvance * (cycle - 1)) / 100
-
-        // Aplicar adelanto/retraso con piso en 0 según action_value.md
-        const netAdvance = cycleAdvance - delayPercent / 100
-        currentAV = Math.max(0, currentAV - baseAV * netAdvance)
-
-        let remainingCycleAV = cycleLength
-        let cycleActions = 0
-
-        while (currentAV <= remainingCycleAV + EPS) {
-            remainingCycleAV -= currentAV
-            cycleActions += 1
-            totalActions += 1
-            currentAV = baseAV
-        }
-
-        currentAV = Math.max(0, currentAV - remainingCycleAV)
-
-        results.push({
-            cycle,
-            av: cumulativeAV,
-            advance: cumulativeAdvance,
-            actions: cycleActions,
-            totalActions,
-        })
-    }
-
-    return results
-}
-
-function findRequiredSpeed(
-    targetActions: number,
-    options: Omit<SimulateOptions, "speed">
-): number {
-    if (targetActions <= 0) return 0
-    const totalActionsAt = (speed: number) =>
-        simulateCycles({ ...options, speed }).at(-1)?.totalActions ?? 0
-
-    let low = 0
-    let high = 500
-    while (totalActionsAt(high) < targetActions && high < 10000) {
-        high *= 2
-    }
-
-    for (let i = 0; i < 60; i++) {
-        const mid = (low + high) / 2
-        if (totalActionsAt(mid) >= targetActions) {
-            high = mid
-        } else {
-            low = mid
-        }
-    }
-
-    return high
-}
-
-const formatNumber = (value: number, maximumFractionDigits = 2) =>
-    new Intl.NumberFormat("es-ES", { maximumFractionDigits }).format(value)
-
-const parseNumber = (value: string): number | null => {
-    if (value.trim() === "") return null
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : null
-}
 
 function Field({
     label,
@@ -237,13 +127,16 @@ export default function SpeedCalculatorPage() {
     const selectedTeamSpeed = selectedMember
         ? teamStats[selectedMember.id]?.total.spdPercent
         : undefined
-    const selectedCharacterStats = selectedCharacter
-        ? calculateTotalStats(
-            selectedCharacter.character,
-            selectedCharacter.buffs,
-            selectedCharacter.relics
-        ).total
-        : undefined
+    const selectedCharacterStats = useMemo(
+        () => selectedCharacter
+            ? calculateTotalStats(
+                selectedCharacter.character,
+                selectedCharacter.buffs,
+                selectedCharacter.relics
+            ).total
+            : undefined,
+        [selectedCharacter]
+    )
     const manualBase = parseNumber(manualBaseSpeed)
     const manualPercent = parseNumber(manualPercentSpeed)
     const manualFlat = parseNumber(manualFlatSpeed)
@@ -254,14 +147,14 @@ export default function SpeedCalculatorPage() {
         && manualFlat !== null
         && manualFlat >= 0
     const calculatedManualSpeed = validManualSpeed
-        ? manualBase! * (1 + manualPercent! / 100) + manualFlat!
+        ? calculateTotalSpeed(manualBase!, manualPercent!, manualFlat!)
         : null
     const sourceSpeed = inputSource === "manual"
         ? calculatedManualSpeed
         : inputSource === "character" && selectedCharacter && selectedCharacterStats
-            ? (Number(selectedCharacter.character.spd) || 0) * (1 + selectedCharacterStats.spdPercent / 100)
+            ? calculateTotalSpeed(Number(selectedCharacter.character.spd) || 0, selectedCharacterStats.spdPercent)
             : inputSource === "team" && selectedMember && selectedTeamSpeed !== undefined
-                ? (Number(selectedMember.build.character.spd) || 0) * (1 + selectedTeamSpeed / 100)
+                ? calculateTotalSpeed(Number(selectedMember.build.character.spd) || 0, selectedTeamSpeed)
                 : null
 
     const modeSettings = GAME_MODES[gameMode]
@@ -290,17 +183,28 @@ export default function SpeedCalculatorPage() {
         : validCycleCount
             ? modeSettings.firstCycleAV + modeSettings.nextCycleAV * (parsedCycleCount - 1)
             : 0
-    const simBaseOptions = {
+    const simBaseOptions = useMemo(() => ({
         periodCount,
         firstCycleAV: gameMode === "apoc" ? 2000 : modeSettings.firstCycleAV,
         nextCycleAV: gameMode === "apoc" ? 0 : modeSettings.nextCycleAV,
         firstCycleAdvance: validFirstAdvance ?? 0,
         nextCycleAdvance: gameMode === "apoc" ? 0 : (validNextAdvance ?? 0),
         delayPercent: validDelay ?? 0,
-    }
-    const requiredSpeed = validInputs && validTarget && totalAV > 0
-        ? findRequiredSpeed(validTargetActions!, simBaseOptions)
-        : null
+    }), [
+        periodCount,
+        gameMode,
+        modeSettings.firstCycleAV,
+        modeSettings.nextCycleAV,
+        validFirstAdvance,
+        validNextAdvance,
+        validDelay,
+    ])
+    const requiredSpeed = useMemo(
+        () => validInputs && validTarget && totalAV > 0
+            ? findRequiredSpeed(validTargetActions!, simBaseOptions)
+            : null,
+        [validInputs, validTarget, totalAV, validTargetActions, simBaseOptions]
+    )
     const calculationSpeed = calculationMode === "speed" ? requiredSpeed : sourceSpeed
     const validSpeed = calculationSpeed !== null && calculationSpeed >= 0
     const cumulativeAdvance = validPeriod
@@ -311,9 +215,12 @@ export default function SpeedCalculatorPage() {
         ? Math.max(0, (validTargetActions! - cumulativeAdvance) * 10000 / totalAV)
         : null
 
-    const cycleResults: CycleResult[] = validInputs && validSpeed
-        ? simulateCycles({ ...simBaseOptions, speed: calculationSpeed })
-        : []
+    const cycleResults: CycleResult[] = useMemo(
+        () => validInputs && validSpeed
+            ? simulateCycles({ ...simBaseOptions, speed: calculationSpeed })
+            : [],
+        [validInputs, validSpeed, simBaseOptions, calculationSpeed]
+    )
 
     const handleTeamSelect = (team: StoredTeam) => {
         setInputSource("team")
@@ -538,107 +445,21 @@ export default function SpeedCalculatorPage() {
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Resultado</CardTitle>
-                    <CardDescription>
-                        La simulación conserva el AV restante, aplica adelantos y retrasos usando el AV base y reinicia el AV después de cada acción.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {!validPeriod && (
-                        <p className="border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
-                            Ingresa una cantidad de ciclos válida para este modo de juego.
-                        </p>
-                    )}
-                    {calculationMode === "speed" && !validTarget && (
-                        <p className=" border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
-                            La meta debe ser un número entero de acciones mayor que cero.
-                        </p>
-                    )}
-                    {inputSource !== "manual" && calculationMode === "actions" && sourceSpeed === null && (
-                        <p className="border border-dashed p-4 text-center text-sm text-muted-foreground">
-                            {inputSource === "character"
-                                ? "Selecciona un personaje guardado para calcular sus acciones."
-                                : "Carga un equipo y selecciona uno de sus personajes."}
-                        </p>
-                    )}
-                    {calculationMode === "actions" && inputSource === "manual" && sourceSpeed === null && (
-                        <p className="border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
-                            Ingresa una velocidad válida.
-                        </p>
-                    )}
-                    {calculationMode === "speed" && requiredSpeed !== null && (
-                        <div className="border bg-primary/5 p-4">
-                            <p className="text-sm text-muted-foreground">
-                                Velocidad mínima para {formatNumber(validTargetActions!)} acciones en {gameMode === "apoc" ? "la barra de 2000 AV" : `${periodCount} ciclo(s)`}
-                            </p>
-                            <p className="mt-1 text-3xl font-bold text-primary">{formatNumber(requiredSpeed)}</p>
-                            {approximateRequiredSpeed !== null && (validDelay ?? 0) === 0 && (
-                                <p className="mt-2 text-xs text-muted-foreground">
-                                    Estimación acumulada: {formatNumber(approximateRequiredSpeed)} SPD.
-                                    {" "}El resultado anterior usa la simulación turno a turno.
-                                </p>
-                            )}
-                            {sourceSpeed !== null && (
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    Velocidad seleccionada: {formatNumber(sourceSpeed)}
-                                </p>
-                            )}
-                        </div>
-                    )}
-                    {calculationMode === "actions" && sourceSpeed !== null && validInputs && (
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="border bg-primary/5 p-4">
-                                <p className="text-sm text-muted-foreground">Acciones totales</p>
-                                <p className="mt-1 text-3xl font-bold text-primary">
-                                    {cycleResults.at(-1)?.totalActions ?? 0}
-                                </p>
-                            </div>
-                            <div className="border p-4">
-                                <p className="text-sm text-muted-foreground">Velocidad total</p>
-                                <p className="mt-1 text-2xl font-semibold">{formatNumber(sourceSpeed)} SPD</p>
-                            </div>
-                            <div className="border p-4">
-                                <p className="text-sm text-muted-foreground">AV base</p>
-                                <p className="mt-1 text-2xl font-semibold">
-                                    {sourceSpeed > 0 ? formatNumber(10000 / sourceSpeed) : "—"} AV
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {cycleResults.length > 0 && (
-                        <div className="overflow-x-auto  border">
-                            <table className="w-full min-w-130 text-left text-sm">
-                                <thead className="bg-muted/60">
-                                    <tr>
-                                        <th className="px-3 py-2 font-medium">{gameMode === "apoc" ? "Tramo" : "Ciclo"}</th>
-                                        <th className="px-3 py-2 font-medium">AV acumulado</th>
-                                        <th className="px-3 py-2 font-medium">AA acumulado</th>
-                                        <th className="px-3 py-2 font-medium">Acciones del ciclo</th>
-                                        <th className="px-3 py-2 font-medium">Acciones totales</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {cycleResults.map((result) => (
-                                        <tr key={result.cycle} className="border-t">
-                                            <td className="px-3 py-2">{result.cycle}</td>
-                                            <td className="px-3 py-2">{formatNumber(result.av)} AV</td>
-                                            <td className="px-3 py-2">{formatNumber(result.advance * 100)}%</td>
-                                            <td className={`px-3 py-2 ${result.actions > 1 ? 'text-emerald-500' : result.actions < 1 ? 'text-yellow-500' : ''}`}>{result.actions} </td>
-                                            <td className="px-3 py-2 font-semibold">{result.totalActions}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                        Simulación turno a turno con AV base reiniciado tras cada acción y adelanto/retraso acotado a 0 (`max(0, AV - AV Base × (AA% - Retraso%))`). No contempla cambios de SPD a mitad de turno ni reinicios por cambio de oleada.
-                    </p>
-                </CardContent>
-            </Card>
+            <SpeedCalculatorResults
+                calculationMode={calculationMode}
+                gameMode={gameMode}
+                inputSource={inputSource}
+                periodCount={periodCount}
+                validPeriod={validPeriod}
+                validTarget={validTarget}
+                validTargetActions={validTargetActions}
+                validInputs={validInputs}
+                sourceSpeed={sourceSpeed}
+                requiredSpeed={requiredSpeed}
+                approximateRequiredSpeed={approximateRequiredSpeed}
+                delayPercent={validDelay}
+                cycleResults={cycleResults}
+            />
 
             <LoadTeamModal
                 open={isLoadTeamOpen}
