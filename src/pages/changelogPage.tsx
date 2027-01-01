@@ -4,8 +4,9 @@ const releases = [
     {
         version: "0.7.1",
         changes: [
-            "Se corriguio un problema que impedia especificar buffos de artefactos y conos de luz",
-            "Se agrego de forma incompleta el modulo de simulador de combate para pruebas"
+            "Se corrigio un problema que impedia especificar buffos de artefactos y conos de luz",
+            "Se agrego de forma incompleta el modulo de simulador de combate para pruebas",
+            "Se corrigio el boton de editar dentro del modulo Biblioteca (personajes, artefactos y conos de luz)",
         ],
     },
     {
@@ -117,17 +118,17 @@ export default function ChangelogPage() {
                     <details key={release.version} className="border p-2">
                         <summary className="cursor-pointer flex items-center gap-2 text-lg">
                             {/* <div className=""> */}
-                                <CheckCircleIcon
-                                    size={22}
-                                    weight="duotone"
-                                    className="text-primary"
-                                />
-                                Cambios de la Versión {release.version}
-                                {index === 0 && (
-                                    <span className="ml-auto bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
-                                        MÁS RECIENTE
-                                    </span>
-                                )}
+                            <CheckCircleIcon
+                                size={22}
+                                weight="duotone"
+                                className="text-primary"
+                            />
+                            Cambios de la Versión {release.version}
+                            {index === 0 && (
+                                <span className="ml-auto bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-amber-950">
+                                    MÁS RECIENTE
+                                </span>
+                            )}
                             {/* </div> */}
                         </summary>
                         <ul className="space-y-3 border-t mt-2 pt-2">

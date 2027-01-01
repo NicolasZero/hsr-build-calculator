@@ -10,7 +10,7 @@ interface CharacterCardProps {
     character: SavedCharacterBuild
     isCurrent: boolean
     viewMode: "large" | "medium" | "small" | "list"
-    formatRegistrationDate: (timestamp?: number) => string
+    // formatRegistrationDate: (timestamp?: number) => string
     onEdit: (character: SavedCharacterBuild) => void
     onDelete: (character: SavedCharacterBuild) => void
 }
@@ -102,7 +102,7 @@ export default function CharacterCard({
             {viewMode == "large" && (
                 <CardContent>
                     <p className="text-sm text-muted-foreground">
-                       {t(`path.${character.character.path}`)}
+                        {t(`path.${character.character.path}`)}
                     </p>
                 </CardContent>
             )}

@@ -9,8 +9,8 @@ export default function CharacterImage({
     className,
 }: {
     image: Blob | null | undefined
-    name: string
-    className: string
+    name?: string
+    className?: string
 }) {
     const imageUrl = useBlobUrl(image)
     const [openModal, setOpenModal] = useState(false)

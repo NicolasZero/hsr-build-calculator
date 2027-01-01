@@ -66,7 +66,7 @@ export default function SavedRelicsPage() {
     }, [filteredRelics.length, hasMoreRelics, search, visibleCount])
 
     const handleEdit = (relic: StoredRelic) => {
-        navigate("/relics", { state: { relic } })
+        navigate("/create/relics", { state: { relic } })
     }
 
     const handleDelete = async () => {
@@ -96,7 +96,7 @@ export default function SavedRelicsPage() {
                     </div>
                     <p className="text-sm text-muted-foreground">{t("dataBank.savedRelicsDescription")}</p>
                 </div>
-                <Button type="button" className="w-full sm:w-auto" onClick={() => navigate("/relics")}>
+                <Button type="button" className="w-full sm:w-auto" onClick={() => navigate("/create/relics")}>
                     {t("dataBank.createRelic")}
                 </Button>
             </header>
@@ -115,7 +115,7 @@ export default function SavedRelicsPage() {
                     <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
                     <h2 className="font-semibold">{t("dataBank.noSavedRelics")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">{t("dataBank.noSavedRelicsDescription")}</p>
-                    <Button type="button" className="mt-4" onClick={() => navigate("/relics")}>
+                    <Button type="button" className="mt-4" onClick={() => navigate("/create/relics")}>
                         {t("dataBank.createRelic")}
                     </Button>
                 </section>

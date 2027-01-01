@@ -16,6 +16,7 @@ export interface Combatant {
     id: number
     name: string
     element: Element
+    image: Blob | null;
     level: number
     base: { atk: number; hp: number; def: number }
     stats: TotalStatsValues
@@ -113,6 +114,7 @@ export function createParty(
             name: member.name,
             element: character.element ?? "physical",
             level: Math.max(1, Number(character.lvl) || 80),
+            image: character.image,
             base,
             stats,
             maxHp,

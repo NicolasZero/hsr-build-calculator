@@ -214,7 +214,7 @@ export default function SavedLightCone() {
     }, [filteredLightCones.length, hasMoreLightCones, searchTerm, visibleCount])
 
     const handleEdit = (lightCone: StoredLightCone) => {
-        navigate("/light-cones", { state: { lightConeId: lightCone.id } })
+        navigate("/create/light-cones", { state: { lightConeId: lightCone.id } })
     }
 
     const handleDelete = async () => {
@@ -246,7 +246,7 @@ export default function SavedLightCone() {
                         {tDataBank("dataBank.savedLightConesDescription")}
                     </p>
                 </div>
-                <Button type="button" onClick={() => navigate("/light-cones")}>
+                <Button type="button" onClick={() => navigate("/create/light-cones")}>
                     + {tDataBank("dataBank.registerLightCone")}
                 </Button>
             </header>
@@ -267,7 +267,7 @@ export default function SavedLightCone() {
                     <p className="mt-1 text-sm text-muted-foreground">
                         {tDataBank("dataBank.noSavedLightConesDescription")}
                     </p>
-                    <Button type="button" className="mt-4" onClick={() => navigate("/light-cones")}>
+                    <Button type="button" className="mt-4" onClick={() => navigate("/create/light-cones")}>
                         {tDataBank("dataBank.goToLightConeRegistration")}
                     </Button>
                 </section>

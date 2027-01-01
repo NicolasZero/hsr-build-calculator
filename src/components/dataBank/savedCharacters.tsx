@@ -3,7 +3,7 @@ import { useNavigate } from "react-router"
 import { FolderUserIcon, MagnifyingGlassIcon, ImageSquareIcon, GridFourIcon, GridNineIcon, ListBulletsIcon } from "@phosphor-icons/react"
 import { useCharacter, useTeam } from "@/contexts/teamContext"
 import type { SavedCharacterBuild } from "@/lib/indexedDB"
-import { formatDateTime } from "@/lib/characterBuild"
+// import { formatDateTime } from "@/lib/characterBuild"
 import { Button } from "@/components/ui/button"
 import CharacterCard from "@/components/characters/characterCard"
 import { Input } from "@/components/ui/input"
@@ -83,7 +83,7 @@ export default function SavedCharactersPage() {
 
         const loaded = await loadCharacter(character.id)
         if (loaded) {
-            navigate("/")
+            navigate("/create/charaters")
         } else {
             toast.error(t("dataBank.characterLoadFailed", { name: character.name }))
         }
@@ -115,7 +115,7 @@ export default function SavedCharactersPage() {
                         {t("dataBank.savedCharactersDescription")}
                     </p>
                 </div>
-                <Button type="button" onClick={() => navigate("/")}>
+                <Button type="button" onClick={() => navigate("/create/charaters")}>
                     + {t("dataBank.registerCharacter")}
                 </Button>
             </header>
@@ -136,7 +136,7 @@ export default function SavedCharactersPage() {
                     <p className="mt-1 text-sm text-muted-foreground">
                         {t("dataBank.noSavedCharactersDescription")}
                     </p>
-                    <Button type="button" className="mt-4" onClick={() => navigate("/")}>
+                    <Button type="button" className="mt-4" onClick={() => navigate("/create/charaters")}>
                         {t("dataBank.goToCharacterRegistration")}
                     </Button>
                 </section>
@@ -178,7 +178,7 @@ export default function SavedCharactersPage() {
                     </section>
 
                     {filteredCharacters.length === 0 ? (
-                        <div className="border border-dashed p-10 text-center">                          
+                        <div className="border border-dashed p-10 text-center">
                             <img src={uhEtoBleh} alt="uh Eto Bleh" className="mx-auto mb-3 w-52" />
                             <h2 className="font-semibold">{t("dataBank.noCharactersFound")}</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
@@ -204,7 +204,7 @@ export default function SavedCharactersPage() {
                                                     character={character}
                                                     isCurrent={character.id === characterId}
                                                     viewMode={viewMode}
-                                                    formatRegistrationDate={formatDateTime}
+                                                    // formatRegistrationDate={formatDateTime}
                                                     onEdit={(selected) => void handleEdit(selected)}
                                                     onDelete={setCharacterToDelete}
                                                 />
@@ -229,7 +229,7 @@ export default function SavedCharactersPage() {
                                             character={character}
                                             isCurrent={character.id === characterId}
                                             viewMode={viewMode}
-                                            formatRegistrationDate={formatDateTime}
+                                            // formatRegistrationDate={formatDateTime}
                                             onEdit={(selected) => void handleEdit(selected)}
                                             onDelete={setCharacterToDelete}
                                         />
