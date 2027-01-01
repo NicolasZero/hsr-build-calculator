@@ -46,6 +46,7 @@ export default function Header() {
         // { name: "Relquias", path: "/relics" },
         { name: t("header.teams"), path: "/teams" },
         { name: t("header.dmg"), path: "/dmg-calc" },
+        { name: t("header.combat"), path: "/combat-sim" },
         { name: t("header.speed"), path: "/speed-calc" },
         // { name: t("header.settings"), path: "/settings" },
     ];

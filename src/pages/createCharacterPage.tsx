@@ -14,6 +14,7 @@ import RelicPickerModal from '@/components/relic/relicPickerModal'
 import { getEquippedRelicSet } from '@/lib/relicBuild'
 import { guardarConoLuz, guardarReliquia } from '@/lib/indexedDB'
 import { createDefaultRelics } from '@/const/relicStats'
+import { buffOrigin } from '@/const/buffType'
 // import { MoreInfo } from "@/components/general/moreInfo"
 
 const TotalStats = lazy(() => import('@/components/characters/characterStats'))
@@ -189,7 +190,10 @@ export default function TeamBuilderPage() {
                 <RelicSelector />
             </section>
 
-            <BuffsSelector className='bg-muted/40 px-4 py-2 border' />
+            <BuffsSelector
+                className='bg-muted/40 px-4 py-2 border'
+                allowedOrigins={buffOrigin.filter((origin) => origin !== "lightCone" && origin !== "setBonus")}
+            />
 
             <EquippedBuffsSection
                 title="Buffs del cono de luz"

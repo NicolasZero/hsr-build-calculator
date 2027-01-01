@@ -44,7 +44,7 @@ export default function CreateLightConePage() {
             : undefined
     const selectedLightCone = savedLightCones.find((lightCone) => lightCone.id === requestedLightConeId)
     const [form, setForm] = useState(() => selectedLightCone
-        ? { ...selectedLightCone, buffs: selectedLightCone.buffs.map((buff) => ({ ...buff })) }
+        ? { ...selectedLightCone, buffs: (selectedLightCone.buffs ?? []).map((buff) => ({ ...buff })) }
         : initialForm())
     const [lightCones, setLightCones] = useState<StoredLightCone[]>([])
     const [isSaving, setIsSaving] = useState(false)
@@ -126,7 +126,7 @@ export default function CreateLightConePage() {
     const loadLightCone = (lightCone: StoredLightCone) => {
         setForm({
             ...lightCone,
-            buffs: lightCone.buffs.map((buff) => ({ ...buff })),
+            buffs: (lightCone.buffs ?? []).map((buff) => ({ ...buff })),
         })
     }
 

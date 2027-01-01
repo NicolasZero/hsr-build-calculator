@@ -90,6 +90,7 @@ export interface BuffFormProps {
     error: string
     buffToEdit?: BuffData
     fixedOrigin?: Origen
+    allowedOrigins?: readonly Origen[]
     showCancel?: boolean
     submitLabel?: string
 }
@@ -101,6 +102,7 @@ export function BuffForm({
     error,
     buffToEdit,
     fixedOrigin,
+    allowedOrigins,
     showCancel = true,
     submitLabel,
 }: BuffFormProps) {
@@ -369,7 +371,7 @@ export function BuffForm({
                                 <SelectValue placeholder="Origen del Buff" />
                             </SelectTrigger>
                             <SelectContent>
-                                {buffOrigin.map((origin) => (
+                                {(allowedOrigins ?? buffOrigin).map((origin) => (
                                     <SelectItem key={origin} value={origin}>
                                         {t(`buffs.origins.${origin}`)}
                                     </SelectItem>
@@ -440,9 +442,10 @@ interface ModalProps {
     buffToEdit?: BuffData
     setBuffToEdit: (buff: BuffData | undefined) => void
     fixedOrigin?: Origen
+    allowedOrigins?: readonly Origen[]
 }
 
-export default function Modal({ onSubmit, openModal, setOpenModal, error, buffToEdit, setBuffToEdit, fixedOrigin }: ModalProps) {
+export default function Modal({ onSubmit, openModal, setOpenModal, error, buffToEdit, setBuffToEdit, fixedOrigin, allowedOrigins }: ModalProps) {
     const type = buffToEdit ? "edit" : "add"
     const handleOpenChange = (open: boolean) => {
         setOpenModal(open)
@@ -469,6 +472,7 @@ export default function Modal({ onSubmit, openModal, setOpenModal, error, buffTo
                     error={error}
                     buffToEdit={buffToEdit}
                     fixedOrigin={fixedOrigin}
+                    allowedOrigins={allowedOrigins}
                 />
             </DialogContent>
         </Dialog>

@@ -18,7 +18,7 @@ export function useBlobUrl(blob: Blob | null | undefined): string | null {
     const [entry, setEntry] = useState<BlobUrlEntry | null>(null)
 
     useEffect(() => {
-        if (!blob) return
+        if (!(blob instanceof Blob)) return
 
         const url = URL.createObjectURL(blob)
         // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo puede crearse tras el montaje
@@ -32,5 +32,5 @@ export function useBlobUrl(blob: Blob | null | undefined): string | null {
 
     // Nunca devolvemos una URL de un Blob anterior (se mostraría la imagen
     // equivocada mientras el efecto del nuevo Blob todavía no ha corrido).
-    return blob && entry?.blob === blob ? entry.url : null
+    return blob instanceof Blob && entry?.blob === blob ? entry.url : null
 }

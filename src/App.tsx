@@ -9,12 +9,13 @@ import HomePage from '@/pages/home'
 // import MaintenancePage from './pages/maintenance'
 
 const MaintenancePage = lazy(() => import('@/pages/maintenance'))
-const TeamPage = lazy(() => import('@/pages/teamPage'))
+const TeamPage = lazy(() => import('@/pages/createTeamPage'))
 const SavedCharactersPage = lazy(() => import('@/components/dataBank/savedCharacters'))
 const DataBankPage = lazy(() => import('@/pages/dataBank'))
 const CreateLightConePage = lazy(() => import('@/pages/createLightCone'))
 const CreateRelicPage = lazy(() => import('@/pages/createRelicPage'))
 const DamageCalculatorPage = lazy(() => import('@/pages/damageCalculatorPage'))
+const CombatSimulatorPage = lazy(() => import('@/pages/combatSimulator'))
 const SpeedCalculatorPage = lazy(() => import('@/pages/speedCalculatorPage'))
 const SettingsPage = lazy(() => import('@/pages/settingsPage'))
 const ChangelogPage = lazy(() => import('@/pages/changelogPage'))
@@ -36,6 +37,7 @@ function App() {
           <Route path='relics' element={<Navigate to='/create/relics' replace />} />
           <Route path='build-calc' element={<MaintenancePage />} />
           <Route path='dmg-calc' element={<DamageCalculatorPage />} />
+          <Route path='combat-sim' element={<CombatSimulatorPage />} />
           <Route path='speed-calc' element={<SpeedCalculatorPage />} />
           <Route path='teams' element={<TeamPage />} />
           <Route path='settings' element={<SettingsPage />} />

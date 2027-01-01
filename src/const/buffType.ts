@@ -95,8 +95,8 @@ export const buffOrigin: Origen[] = [
     "Trace",
     "Eidolon",
     "technique",
-    // "lightCone",
-    // "setBonus",
+    "lightCone",
+    "setBonus",
 ]
 
 export const buffTarget: Target[] = [

@@ -2,6 +2,7 @@ import { useMemo, useState, type SubmitEvent } from "react"
 import {
     FloppyDiskIcon,
     FolderOpenIcon,
+    PencilIcon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,6 +26,8 @@ export default function TeamManagement() {
         saveTeam,
     } = useTeam()
     const [teamName, setTeamName] = useState("")
+    const [editingTeamId, setEditingTeamId] = useState<number | null>(null)
+    const [teamNameDraft, setTeamNameDraft] = useState("")
     const [isSaveOpen, setIsSaveOpen] = useState(false)
     const [isLoadOpen, setIsLoadOpen] = useState(false)
     const [isSaving, setIsSaving] = useState(false)
@@ -69,34 +72,64 @@ export default function TeamManagement() {
 
     const handleUpdate = async () => {
         if (!activeTeam) return
+        const name = editingTeamId === activeTeam.id
+            ? teamNameDraft.trim()
+            : activeTeam.name
+        if (!name) {
+            toast.error("Escribe un nombre para el equipo.")
+            return
+        }
         setIsSaving(true)
         try {
-            const result = await saveTeam(activeTeam.name, selectedCharacterIds, activeTeam.id)
+            const result = await saveTeam(name, selectedCharacterIds, activeTeam.id)
             if (!result.success) {
                 toast.error(result.error ?? "No se pudo actualizar el equipo.")
                 return
             }
-            toast.success(`El equipo "${activeTeam.name}" se actualizó correctamente.`)
+            toast.success(`El equipo "${name}" se actualizó correctamente.`)
         } finally {
             setIsSaving(false)
         }
     }
 
-    // const handleClear = () => {
-    //     clearTeam()
-    //     setIsClearOpen(false)
-    //     toast.success("Se limpió el equipo.")
-    // }
-
-
-
     return (
         <>
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {activeTeam && (
-                    <span className="mr-auto text-xs text-muted-foreground sm:mr-2">
-                        Editando: <span className="font-medium text-foreground">{activeTeam.name}</span>
-                    </span>
+                    <div className="mr-auto flex items-center gap-1 text-xs text-muted-foreground sm:mr-2">
+                        Editando:
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            aria-label="Editar nombre del equipo"
+                            title="Editar nombre del equipo"
+                            onClick={() => {
+                                if (editingTeamId === activeTeam.id) {
+                                    setEditingTeamId(null)
+                                } else {
+                                    setTeamNameDraft(activeTeam.name)
+                                    setEditingTeamId(activeTeam.id)
+                                }
+                            }}
+                        >
+                            <PencilIcon size={16} />
+                        </Button>
+                        {editingTeamId === activeTeam.id ? (
+                            <Input
+                                aria-label="Nombre del equipo"
+                                autoComplete="off"
+                                autoFocus
+                                className="h-7 w-40 text-xs"
+                                maxLength={80}
+                                value={teamNameDraft}
+                                onChange={(event) => setTeamNameDraft(event.target.value)}
+                            />
+                        ) : (
+                            <span className="font-medium text-foreground">{activeTeam.name}</span>
+                        )}
+                    </div>
                 )}
                 <Button
                     type="button"

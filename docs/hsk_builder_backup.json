@@ -1,0 +1,212 @@
+{
+  "version": 6,
+  "exportedAt": "2026-12-31T23:34:58.013Z",
+  "type": "full",
+  "characters": [
+    {
+      "name": "Robin S",
+      "character": {
+        "name": "Robin S",
+        "atk": "600",
+        "lvl": "80",
+        "hp": "900",
+        "spd": "101",
+        "def": "400",
+        "element": "wind",
+        "path": "remembrance",
+        "maxEnergy": "160",
+        "image": {}
+      },
+      "buffs": [],
+      "relics": {
+        "relics": [],
+        "subStats": []
+      },
+      "createdAt": 1798755257987,
+      "updatedAt": 1798755257987,
+      "id": 11
+    },
+    {
+      "id": 10,
+      "name": "Saber",
+      "character": {
+        "name": "Saber",
+        "atk": "602",
+        "lvl": "80",
+        "hp": "1242",
+        "spd": "101",
+        "def": "655",
+        "element": "wind",
+        "path": "destruction",
+        "maxEnergy": "360",
+        "image": {},
+        "relicSetId": 2
+      },
+      "buffs": [],
+      "relics": {
+        "relics": [],
+        "subStats": []
+      },
+      "createdAt": 1798678030659,
+      "updatedAt": 1798714665972
+    }
+  ],
+  "teams": [
+    {
+      "id": 5,
+      "name": "Excalibaaa",
+      "characters": [
+        10,
+        11
+      ],
+      "createdAt": 1798755712335,
+      "updatedAt": 1798756224234
+    }
+  ],
+  "lightCones": [
+    {
+      "id": 7,
+      "name": "A Thankless Coronation",
+      "image": {},
+      "hp": 953,
+      "atk": 582,
+      "def": 529,
+      "spd": 0,
+      "path": "destruction",
+      "level": 80,
+      "buffs": [
+        {
+          "id": "b499aa4f-10a1-4240-8b6b-263992f2cf76",
+          "valor": "80",
+          "buff": "atkPercent",
+          "origen": "lightCone",
+          "objetivo": "thisCharacter",
+          "status": true
+        }
+      ],
+      "createdAt": 1798758220725,
+      "updatedAt": 1798758842076
+    },
+    {
+      "id": 6,
+      "name": "Into the Unreachable Veil",
+      "image": {},
+      "hp": 953,
+      "atk": 635,
+      "def": 463,
+      "spd": 0,
+      "path": "erudition",
+      "level": 80,
+      "buffs": [
+        {
+          "id": "10d14fd9-0776-4cef-995c-a9439118a6d5",
+          "valor": "60",
+          "buff": "typeDamage",
+          "origen": "lightCone",
+          "objetivo": "thisCharacter",
+          "status": true,
+          "attackType": "skill"
+        },
+        {
+          "id": "1cefadfa-1f66-4f6f-a91a-8843843bb361",
+          "valor": "60",
+          "buff": "typeDamage",
+          "origen": "lightCone",
+          "objetivo": "thisCharacter",
+          "status": false,
+          "attackType": "ultimate"
+        },
+        {
+          "id": "d621559a-b39d-48ae-8d63-f8800e41e188",
+          "valor": "12",
+          "buff": "propCrit",
+          "origen": "lightCone",
+          "objetivo": "thisCharacter",
+          "status": true
+        }
+      ],
+      "createdAt": 1798663441869,
+      "updatedAt": 1798672840471
+    }
+  ],
+  "relics": [
+    {
+      "id": 2,
+      "name": "Set de saber",
+      "mainStats": [
+        {
+          "piece": "body",
+          "mainStat": "propCrit"
+        },
+        {
+          "piece": "feet",
+          "mainStat": "atkPercent"
+        },
+        {
+          "piece": "Sphere",
+          "mainStat": "dmg"
+        },
+        {
+          "piece": "rope",
+          "mainStat": "atkPercent"
+        },
+        {
+          "piece": "head",
+          "mainStat": "hpFlat"
+        },
+        {
+          "piece": "hand",
+          "mainStat": "atkFlat"
+        }
+      ],
+      "subStats": [],
+      "buffs": [
+        {
+          "id": "2db51da0-ee06-4213-b47d-edae92ee6985",
+          "valor": "10",
+          "buff": "elementalDmg",
+          "origen": "setBonus",
+          "objetivo": "thisCharacter",
+          "status": true,
+          "element": "wind"
+        },
+        {
+          "id": "69a94d5d-2d8f-462c-a55b-32f63b62fb57",
+          "valor": "32",
+          "buff": "dmg",
+          "origen": "setBonus",
+          "objetivo": "thisCharacter",
+          "status": true
+        }
+      ],
+      "createdAt": 1798677745456,
+      "updatedAt": 1798714694990
+    },
+    {
+      "name": "Aguila",
+      "mainStats": [
+        {
+          "piece": "head",
+          "mainStat": "hpFlat"
+        },
+        {
+          "piece": "hand",
+          "mainStat": "atkFlat"
+        },
+        {
+          "piece": "body",
+          "mainStat": "propCrit"
+        },
+        {
+          "piece": "feet",
+          "mainStat": "spdFlat"
+        }
+      ],
+      "subStats": [],
+      "buffs": [],
+      "createdAt": 1798684695748,
+      "updatedAt": 1798684695748,
+      "id": 4
+    }
+  ]
+}

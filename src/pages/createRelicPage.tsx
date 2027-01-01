@@ -28,7 +28,7 @@ export default function CreateRelicPage() {
             ...relicToEdit,
             mainStats: relicToEdit.mainStats.map((stat) => ({ ...stat })),
             subStats: relicToEdit.subStats.map((stat) => ({ ...stat })),
-            buffs: relicToEdit.buffs.map((buff) => ({ ...buff })),
+            buffs: (relicToEdit.buffs ?? []).map((buff) => ({ ...buff })),
         }
         : initialForm())
     const [relics, setRelics] = useState<StoredRelic[]>([])
@@ -40,7 +40,7 @@ export default function CreateRelicPage() {
             ...relic,
             mainStats: relic.mainStats.map((stat) => ({ ...stat })),
             subStats: relic.subStats.map((stat) => ({ ...stat })),
-            buffs: relic.buffs.map((buff) => ({ ...buff })),
+            buffs: (relic.buffs ?? []).map((buff) => ({ ...buff })),
         })
     }
 

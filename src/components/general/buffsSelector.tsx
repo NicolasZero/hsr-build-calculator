@@ -15,6 +15,7 @@ interface BuffsSelectorProps {
     buffs?: BuffData[]
     onBuffsChange?: Dispatch<SetStateAction<BuffData[]>>
     fixedOrigin?: Origen
+    allowedOrigins?: readonly Origen[]
 }
 
 export default function BuffsSelector({
@@ -23,9 +24,11 @@ export default function BuffsSelector({
     buffs: controlledBuffs,
     onBuffsChange,
     fixedOrigin,
+    allowedOrigins,
 }: BuffsSelectorProps) {
     const context = useCharacter()
-    const buffs = controlledBuffs ?? context.buffs
+    const isControlled = onBuffsChange !== undefined
+    const buffs = isControlled ? controlledBuffs ?? [] : context.buffs
     const setBuffs = onBuffsChange ?? context.setBuffs
     const [openConfirmModal, setConfirmModal] = useState(false)
     const [buffToDeleteId, setBuffToDeleteId] = useState("")
@@ -59,7 +62,11 @@ export default function BuffsSelector({
     const handleBuff = (e: React.SubmitEvent<HTMLFormElement>, type: "add" | "edit" = "add") => {
         e.preventDefault()
         const formData = new FormData(e.currentTarget)
-        const options = fixedOrigin ? { fixedOrigin } : undefined
+        const options = fixedOrigin
+            ? { fixedOrigin }
+            : allowedOrigins
+                ? { allowedOrigins }
+                : undefined
         const result = type === "edit"
             ? editBuffFromForm(buffs, formData, buffToEdit?.id, options)
             : addBuffFromForm(buffs, formData, options)
@@ -90,6 +97,7 @@ export default function BuffsSelector({
                     buffToEdit={buffToEdit}
                     setBuffToEdit={setBuffToEdit}
                     fixedOrigin={fixedOrigin}
+                    allowedOrigins={allowedOrigins}
                 />
             </header>
 
