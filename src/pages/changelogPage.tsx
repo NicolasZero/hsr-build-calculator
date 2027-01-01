@@ -2,6 +2,13 @@ import { CheckCircleIcon, ShootingStarIcon } from "@phosphor-icons/react"
 
 const releases = [
     {
+        version: "0.7.1",
+        changes: [
+            "Se corriguio un problema que impedia especificar buffos de artefactos y conos de luz",
+            "Se agrego de forma incompleta el modulo de simulador de combate para pruebas"
+        ],
+    },
+    {
         version: "0.7",
         changes: [
             "Se agregó la lista de cambios y novedades",
