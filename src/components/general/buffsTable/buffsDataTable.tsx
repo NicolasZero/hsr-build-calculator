@@ -1,6 +1,6 @@
 import DataTable from "./data-table";
 import { columns } from "./columns";
-import type { BuffData } from "@/schema/buffData";
+import type { BuffData } from "@/schemas/buffData";
 
 interface BuffsDataTableProps {
     data: BuffData[];

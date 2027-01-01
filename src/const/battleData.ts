@@ -1,4 +1,4 @@
-import type { AttackTarget, AttackType } from "@/schema/statsData"
+import type { AttackTarget, AttackType } from "@/schemas/statsData"
 
 export const attackTarget: AttackTarget[] = [
     "single", "blast", "aoe", "bounce"

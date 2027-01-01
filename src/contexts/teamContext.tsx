@@ -1,12 +1,12 @@
 import { createContext, useContext } from "react"
 import type { Dispatch, SetStateAction } from "react"
-import type { Character } from "@/schema/character"
-import type { BuffData } from "@/schema/buffData"
-import type { RelicData } from "@/schema/relicData"
-import type { TotalStatsValues } from "@/schema/buffData"
+import type { Character } from "@/schemas/character"
+import type { BuffData } from "@/schemas/buffData"
+import type { RelicData } from "@/schemas/relicData"
+import type { TotalStatsValues } from "@/schemas/buffData"
 import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
-import type { StoredLightCone } from "@/schema/lightCone"
-import type { StoredRelic } from "@/schema/savedRelic"
+import type { StoredLightCone } from "@/schemas/lightCone"
+import type { StoredRelic } from "@/schemas/savedRelic"
 
 export type TeamCharacterIds = Array<number | null>
 

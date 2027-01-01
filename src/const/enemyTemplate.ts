@@ -1,4 +1,4 @@
-import type { EnemyData } from "@/schema/enemyData";
+import type { EnemyData } from "@/schemas/enemyData";
 
 export const enemyTemplate: EnemyData = {
     name: "",

@@ -13,7 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table"
-import type { BuffData } from "@/schema/buffData"
+import type { BuffData } from "@/schemas/buffData"
 
 interface DataTableProps {
     columns: ColumnDef<BuffData, unknown>[]

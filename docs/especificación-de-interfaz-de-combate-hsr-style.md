@@ -6,7 +6,7 @@ El objetivo de la interfaz en `src/pages/combatSimulator.tsx` es replicar la cla
 
 * **Cero latencia visual:** Las transiciones de estado son instantáneas (o con micro-transiciones CSS de <150ms) para permitir avanzar turnos rápido o ejecutar simulaciones completas.
 * **Claridad de lectura:** Toda la información crítica (Action Value, HP, Firmeza, Puntos de Habilidad y Energía) debe ser visible sin hacer scroll.
-* **Estética recomendada:** Tema oscuro de alto contraste (`bg-slate-950` / `bg-zinc-900`) con bordes sutiles, acentos por elemento (Físico, Fuego, Hielo, Rayo, Viento, Cuántico, Imaginario) y uso de `tabular-nums` en todos los valores numéricos.
+* **Estética recomendada:** Acentos por elemento (Físico, Fuego, Hielo, Rayo, Viento, Cuántico, Imaginario) y uso de `tabular-nums` en todos los valores numéricos.
 
 ---
 
@@ -80,9 +80,6 @@ Reemplaza el modelo 3D de los enemigos con **tarjetas interactivas** dispuestas 
   * **Barra de HP:** Barra roja con valor numérico exacto y porcentaje (ej. `450,000 / 500,000 (90%)`).
   * **Iconos de Debilidades:** Elementos a los que es débil el enemigo.
   * **Estados / Buffs / Debuffs:** Badges pequeños con contador de turnos restantes (ej. `DEF -20% (2t)`, `Quemadura (1t)`).
-  * **Acciones rápidas por tarjeta:**
-    * Botón **`Editar`** (icono de lápiz): Abre un modal para modificar en caliente HP, HP Máx, Velocidad (SPD), Firmeza, Debilidades y Resistencias.
-    * Botón **`Eliminar`**: Quita al enemigo del combate actual.
   * **Selección visual:** Borde brillante/resaltado si es el objetivo actualmente seleccionado para el ataque aliado.
 
 ### D. Panel Derecho: Área de Log / Registro de Acciones
@@ -96,9 +93,10 @@ Esencial para un simulador sin animaciones, ya que narra todo lo que ocurre.
   * Desglose de impacto: Daño total (ej. `45,230`, resaltado si es Crítico, Ruptura o Exultación), firmeza reducida, energía ganada y SP consumido/generado.
   * Eventos encadenados: Indentados visualmente (ej. `↳ ¡Ruptura de Firmeza activada! Enemigo 1 retrasado +25% AV`).
 * **Botones del Log:**
-  * `Copiar Log` (en texto/JSON para compartir o depurar).
+  * `Descargar Log` (en texto/JSON para compartir o depurar).
   * `Limpiar vista`.
 * Auto-scroll al final cuando se agrega una nueva acción (con opción de desactivar si el usuario está leyendo arriba).
+* Scroll para evitar deformaciones del diseño.
 
 ### E. Barra Inferior: HUD de Aliados y Comandos (HSR Style)
 
@@ -134,8 +132,8 @@ Replica la disposición clásica de HSR en la parte baja de la pantalla.
 
 ---
 
-## 5. Prompt Sugerido para Implementar la Interfaz
+## 5. Preparación previa y paneles compactos
 
-*(Puedes pasarle esta sección directamente a la IA que programe los componentes)*
+Antes de iniciar la batalla, mostrar una pantalla de configuración dividida en dos columnas: a la izquierda, un selector que alterna entre personajes guardados (cuadrícula de retratos) y equipos guardados (lista con integrantes); a la derecha, el resumen de enemigos configurados y las acciones para añadir, editar o quitar enemigos. Debajo de ambas columnas, conservar cuatro espacios para revisar o quitar integrantes seleccionados. El combate puede comenzar con al menos un aliado.
 
-> "Actualiza `src/pages/combatSimulator.tsx` siguiendo la especificación de `combat_ui_spec.md`. Mantén la lógica de cálculo de estado separada de los componentes visuales. Divide la vista en subcomponentes limpios dentro de `src/components/combat/` (`TopBar.tsx`, `ActionOrderPanel.tsx`, `EnemyStage.tsx`, `EnemyCard.tsx`, `EnemyModal.tsx`, `CombatLogPanel.tsx`, `AllyHud.tsx`, `ActionControls.tsx`). Prioriza un diseño oscuro estilo HSR con `tailwindcss`, uso de `tabular-nums`, selección visual de objetivos y el botón 'Simular todo el combate' con un modal de resumen final."
+La pantalla de combate conserva la ubicación de sus áreas existentes. Los paneles laterales de orden de acciones y registro deben poder reducirse de forma independiente, mostrando una vista compacta y ocupando menos ancho para ampliar el área central de enemigos.

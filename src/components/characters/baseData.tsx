@@ -9,7 +9,7 @@ import { ELEMENTS } from "@/const/element";
 import { playablebPath } from "@/const/path";
 import { MoreInfo } from "@/components/general/moreInfo"
 import LightConePickerModal, { LightConeThumbnail } from "@/components/lightCone/lightConePickerModal"
-import type { PlayablePath } from "@/schema/statsData"
+import type { PlayablePath } from "@/schemas/statsData"
 
 export default function BaseStats() {
     const { character, editCharacter, lightCones } = useCharacter()
@@ -47,7 +47,7 @@ export default function BaseStats() {
                 </div>
 
                 <div className="text-sm col-span-full">
-                    <span>{t('baseStats.lightCone')} 
+                    <span>{t('baseStats.lightCone')}
                         {/* ({t('optional')}) */}
                         {/* <MoreInfo title="Nota" description="No necesitas crear un cono, puedes colocar las stats bases que tendría con el cono equipado" /> */}
                     </span>

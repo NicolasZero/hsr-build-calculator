@@ -18,8 +18,8 @@ import {
 import { attackType } from "@/const/battleData"
 import { ELEMENTS } from "@/const/element"
 import { TEAM_SIZE } from "@/const/team"
-import type { BuffData, BuffType, Origen, Target } from "@/schema/buffData"
-import type { AttackType, Element } from "@/schema/statsData"
+import type { BuffData, BuffType, Origen, Target } from "@/schemas/buffData"
+import type { AttackType, Element } from "@/schemas/statsData"
 
 const percentBuffByFlat = {
     atkFlat: "atkPercent",

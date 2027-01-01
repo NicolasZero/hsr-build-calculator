@@ -12,9 +12,9 @@ import BuffsSelector from "@/components/general/buffsSelector"
 import LightConePickerModal from "@/components/lightCone/lightConePickerModal"
 import { playablebPath } from "@/const/path"
 import { eliminarConoLuz, guardarConoLuz, obtenerConosLuz } from "@/lib/indexedDB"
-import type { BuffData } from "@/schema/buffData"
-import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
-import type { PlayablePath } from "@/schema/statsData"
+import type { BuffData } from "@/schemas/buffData"
+import type { SavedLightCone, StoredLightCone } from "@/schemas/lightCone"
+import type { PlayablePath } from "@/schemas/statsData"
 // import {MoreInfo} from "@/components/general/moreInfo"
 
 const initialForm = (): SavedLightCone => ({

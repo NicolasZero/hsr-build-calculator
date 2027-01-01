@@ -1,4 +1,5 @@
-import type { Element, PlayablePath } from "@/schema/statsData"
+import type { Element, PlayablePath } from "@/schemas/statsData"
+import type { CharacterSkillKit } from "@/types/skillKit"
 
 export interface Character {
     id?: number;
@@ -14,4 +15,5 @@ export interface Character {
     relicSetId?: number;
     maxEnergy: number | string;
     image: Blob | null;
+    skillKit?: CharacterSkillKit;
 }

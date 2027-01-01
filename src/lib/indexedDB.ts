@@ -1,8 +1,8 @@
-﻿import type { Character } from "@/schema/character"
-import type { BuffData } from "@/schema/buffData"
-import type { RelicData } from "@/schema/relicData"
-import type { SavedLightCone, StoredLightCone } from "@/schema/lightCone"
-import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
+﻿import type { Character } from "@/schemas/character"
+import type { BuffData } from "@/schemas/buffData"
+import type { RelicData } from "@/schemas/relicData"
+import type { SavedLightCone, StoredLightCone } from "@/schemas/lightCone"
+import type { SavedRelic, StoredRelic } from "@/schemas/savedRelic"
 import type { DatabaseExportData, ImportResult } from "@/lib/dbTransfer"
 
 export interface SavedCharacterBuild {

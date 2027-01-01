@@ -1,6 +1,6 @@
 ﻿import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
-import type { StoredLightCone } from "@/schema/lightCone"
-import type { StoredRelic } from "@/schema/savedRelic"
+import type { StoredLightCone } from "@/schemas/lightCone"
+import type { StoredRelic } from "@/schemas/savedRelic"
 
 export interface DatabaseExportData {
     version: number

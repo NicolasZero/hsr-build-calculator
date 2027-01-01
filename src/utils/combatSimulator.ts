@@ -1,16 +1,43 @@
 import type { TeamMember, TeamMemberStats } from "@/contexts/teamContext"
 import { ELEMENTS } from "@/const/element"
-import type { EnemyData } from "@/schema/enemyData"
-import type { AttackType, Element } from "@/schema/statsData"
-import type { TotalStatsValues } from "@/schema/buffData"
+import type { EnemyData } from "@/schemas/enemyData"
+import type { AttackType, Element } from "@/schemas/statsData"
+import type { TotalStatsValues } from "@/schemas/buffData"
 import { buildDamageInput, createDefaultEnemy } from "@/utils/damageCalculator"
 import { calculateDamage, getStatValue } from "@/utils/calculateDamage"
 import { calculateTotalStats } from "@/utils/calculateTotalStats"
+import { createDpsSingleTargetSkillKit } from "@/data/skillKitPresets"
+import type {
+    CharacterSkillKit,
+    DotType,
+    FollowUpTrigger,
+    ScalingStat,
+    SkillDefinition,
+    SkillEffect,
+} from "@/types/skillKit"
 
 export type ActionType = "basic" | "skill"
 export type ActionTargetMode = "single" | "blast" | "aoe"
 export type BattleStatus = "ongoing" | "victory" | "defeat"
 export type CombatLogCategory = "turn" | "damage" | "break" | "state"
+
+export interface ActiveDot {
+    id: string
+    sourceId: number
+    dotType: DotType
+    multiplier: number
+    scalingStat: ScalingStat
+    damageType: Element
+    turnsRemaining: number
+    stacks: number
+    maxStacks?: number
+}
+
+export interface QueuedAction {
+    actorId: number
+    skill: SkillDefinition
+    targetId: string
+}
 
 export interface Combatant {
     id: number
@@ -25,6 +52,11 @@ export interface Combatant {
     speed: number
     energy: number
     maxEnergy: number
+    shield: number
+    skillKit: CharacterSkillKit
+    activeEffects: ActiveSkillEffect[]
+    followUpStacks: number
+    followUpCooldown: number
     nextActionAt: number
     damageDealt: number
     turnsTaken: number
@@ -34,7 +66,15 @@ export interface Combatant {
 export interface CombatEnemy {
     id: string
     data: EnemyData
+    shield: number
+    activeEffects: ActiveSkillEffect[]
+    activeDots: ActiveDot[]
     nextActionAt: number
+}
+
+export interface ActiveSkillEffect {
+    effect: SkillEffect
+    turnsRemaining: number
 }
 
 export interface CombatLogEntry {
@@ -50,6 +90,7 @@ export interface CombatState {
     skillPoints: number
     actionValue: number
     status: BattleStatus
+    pendingFollowUps: QueuedAction[]
     log: CombatLogEntry[]
 }
 
@@ -59,25 +100,32 @@ export interface BattleTurn {
     actionAt: number
 }
 
-export interface ActionDefinition {
-    name: string
-    multiplier: number
-    toughness: number
-    energyGain: number
-    skillPointChange: number
-    attackCategory: AttackType
-}
-
-export const ACTIONS: Record<ActionType, ActionDefinition> = {
-    basic: { name: "Ataque básico", multiplier: 100, toughness: 10, energyGain: 20, skillPointChange: 1, attackCategory: "basic" },
-    skill: { name: "Habilidad", multiplier: 200, toughness: 20, energyGain: 30, skillPointChange: -1, attackCategory: "skill" },
-}
-
 export const MAX_SKILL_POINTS = 5
 export const MAX_COMBAT_ENEMIES = 5
 const ENEMY_DAMAGE_PERCENT = 8
 const MAX_LOG_ENTRIES = 300
+const MAX_FOLLOW_UPS_PER_STEP = 20
 const numberFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 0 })
+
+const DOT_ELEMENT_MAP: Record<DotType, Element> = {
+    bleed: "physical",
+    burn: "fire",
+    shock: "lightning",
+    wind_shear: "wind",
+}
+
+const DOT_LABEL_MAP: Record<DotType, string> = {
+    bleed: "Sangrado",
+    burn: "Quemadura",
+    shock: "Electrocución",
+    wind_shear: "Intemperie",
+}
+
+export const getActionDefinition = (member: Combatant, actionType: ActionType): SkillDefinition =>
+    member.skillKit[actionType]
+
+export const getUltimateEnergyCost = (member: Combatant): number =>
+    member.skillKit.ultimate.energyCost ?? member.maxEnergy
 
 export const getEnemyHp = (enemy: EnemyData) => Math.max(0, enemy.hp ?? enemy.maxHP ?? 1)
 export const getEnemyMaxHp = (enemy: EnemyData) => Math.max(1, enemy.maxHP ?? enemy.hp ?? 1)
@@ -122,6 +170,11 @@ export function createParty(
             speed: Math.max(1, (Number(character.spd) || 100) * (1 + stats.spdPercent * 0.01)),
             energy: 0,
             maxEnergy,
+            shield: 0,
+            skillKit: character.skillKit ?? createDpsSingleTargetSkillKit(),
+            activeEffects: [],
+            followUpStacks: 0,
+            followUpCooldown: 0,
             nextActionAt: 0,
             damageDealt: 0,
             turnsTaken: 0,
@@ -137,15 +190,27 @@ export function createInitialState(party: Combatant[]): CombatState {
             ...member,
             hp: member.maxHp,
             energy: 0,
+            shield: 0,
+            activeEffects: [],
+            followUpStacks: 0,
+            followUpCooldown: 0,
             nextActionAt: 0,
             damageDealt: 0,
             turnsTaken: 0,
             breaksCaused: 0,
         })),
-        enemies: [{ id: "enemy-0", data: enemy, nextActionAt: 0 }],
+        enemies: [{
+            id: "enemy-0",
+            data: enemy,
+            shield: 0,
+            activeEffects: [],
+            activeDots: [],
+            nextActionAt: 0,
+        }],
         skillPoints: 3,
         actionValue: 0,
         status: "ongoing",
+        pendingFollowUps: [],
         log: [{
             id: crypto.randomUUID(),
             text: "Comienza el combate. Los aliados eligen sus acciones.",
@@ -187,30 +252,236 @@ function addLog(
     return [...log, { id: crypto.randomUUID(), text, category, damage }].slice(-MAX_LOG_ENTRIES)
 }
 
-export function resolveEnemyTurns(state: CombatState): CombatState {
+function calculateDotDamageForEnemy(
+    actor: Combatant,
+    target: CombatEnemy,
+    dot: ActiveDot
+): number {
+    if (dot.multiplier <= 0 || dot.stacks <= 0) return 0
+    const stats = getEffectiveStats(actor)
+    const vulnerability = target.activeEffects
+        .filter((active) => active.effect.type === "debuff" && ["dmg_taken", "vulnerability"].includes(active.effect.stat ?? ""))
+        .reduce((total, active) => total + active.effect.value * 100, 0)
+    const defenseReduction = target.activeEffects
+        .filter((active) => active.effect.type === "debuff" && active.effect.stat === "def_reduction")
+        .reduce((total, active) => total + active.effect.value * 100, 0)
+    const enemy = {
+        ...target.data,
+        vulnerability: (target.data.vulnerability ?? 0) + vulnerability,
+        defenseReduction: (target.data.defenseReduction ?? 0) + defenseReduction,
+    }
+    const damageInput = buildDamageInput({
+        damageType: "dot",
+        baseStat: getStatValue(dot.scalingStat, actor.base, stats),
+        attackElement: dot.damageType,
+        attackCategory: "skill",
+        attackerLevel: actor.level,
+        damageBonus: stats.dmg,
+        elementalDamageBonus: stats.elementalDmg[dot.damageType] ?? 0,
+        typeDamageBonus: 0,
+        originalDmg: stats.originalDmg,
+        critRate: 0,
+        critDamage: 0,
+        resistancePenetration: stats.penRes,
+        defenseIgnore: stats.redDef,
+        vulnerability: stats.vul,
+        elation: stats.elation,
+        merrymake: stats.merrymake,
+        punchline: 0,
+        certifiedBanger: 0,
+        hasCertifiedBanger: false,
+        toughnessReduction: 0,
+        toughnessEfficiency: 0,
+        breakEffect: stats.breakEffect,
+        breakDamage: stats.breakDamage,
+        superBreakDamage: stats.superBreakDamage,
+    }, enemy, dot.multiplier * dot.stacks * 100)
+    return Math.max(0, Math.floor(calculateDamage(damageInput).expected))
+}
+
+function enqueueFollowUps(
+    state: CombatState,
+    trigger: FollowUpTrigger,
+    sourceActorId: number | null,
+    targetId: string
+): CombatState {
+    if (state.status !== "ongoing") return state
+    const fallbackEnemyId = state.enemies.find((enemy) => getEnemyHp(enemy.data) > 0)?.id ?? targetId
+    const resolvedTargetId = state.enemies.some((enemy) => enemy.id === targetId && getEnemyHp(enemy.data) > 0)
+        ? targetId
+        : fallbackEnemyId
+    if (!resolvedTargetId) return state
+
+    let pendingFollowUps = state.pendingFollowUps
+    const party = state.party.map((member) => {
+        const followUp = member.skillKit.followUp
+        if (member.hp <= 0 || !followUp || followUp.trigger !== trigger) return member
+        if (member.followUpCooldown > 0) return member
+
+        if (trigger === "on_ally_attack" || trigger === "on_ally_ultimate") {
+            if (member.id === sourceActorId) return member
+        } else if (trigger === "on_hit_taken") {
+            if (member.id !== sourceActorId) return member
+        } else if (trigger === "on_stack_full") {
+            const required = Math.max(1, followUp.requiredStacks ?? 1)
+            if (member.followUpStacks < required) return member
+        }
+
+        pendingFollowUps = [
+            ...pendingFollowUps,
+            {
+                actorId: member.id,
+                skill: followUp.skill,
+                targetId: resolvedTargetId,
+            },
+        ]
+        return {
+            ...member,
+            followUpStacks: trigger === "on_stack_full" ? 0 : member.followUpStacks,
+            followUpCooldown: followUp.cooldownTurns ?? 0,
+        }
+    })
+
+    return pendingFollowUps === state.pendingFollowUps
+        ? state
+        : { ...state, party, pendingFollowUps }
+}
+
+function resolvePendingFollowUps(state: CombatState): CombatState {
     let nextState = state
+    let count = 0
+    while (
+        nextState.status === "ongoing" &&
+        nextState.pendingFollowUps.length > 0 &&
+        count < MAX_FOLLOW_UPS_PER_STEP
+    ) {
+        const [queued, ...rest] = nextState.pendingFollowUps
+        nextState = { ...nextState, pendingFollowUps: rest }
+        const actorIndex = nextState.party.findIndex(
+            (member) => member.id === queued.actorId && member.hp > 0
+        )
+        if (actorIndex < 0) continue
+        const targetId = nextState.enemies.some(
+            (enemy) => enemy.id === queued.targetId && getEnemyHp(enemy.data) > 0
+        )
+            ? queued.targetId
+            : nextState.enemies.find((enemy) => getEnemyHp(enemy.data) > 0)?.id ?? queued.targetId
+        nextState = resolvePartySkill(
+            nextState,
+            actorIndex,
+            queued.skill,
+            targetId,
+            "single",
+            null,
+            false,
+            true
+        )
+        count += 1
+    }
+    return nextState
+}
+
+export function resolveEnemyTurns(state: CombatState): CombatState {
+    let nextState = resolvePendingFollowUps(state)
     let resolvedTurns = 0
     let turn = getNextTurn(nextState)
 
     while (nextState.status === "ongoing" && turn?.side === "enemy" && resolvedTurns < 1000) {
-        const enemy = nextState.enemies[turn.index]
         const enemyIndex = turn.index
         const actionAt = turn.actionAt
+        let currentEnemy = nextState.enemies[enemyIndex]
+        if (!currentEnemy) break
+
+        // 1. Resolve active DoTs before the enemy acts
+        if (currentEnemy.activeDots.length > 0) {
+            let log = nextState.log
+            let enemyHp = getEnemyHp(currentEnemy.data)
+            let enemyShield = currentEnemy.shield
+            let party = nextState.party
+            const remainingDots: ActiveDot[] = []
+
+            for (const dot of currentEnemy.activeDots) {
+                if (enemyHp <= 0) break
+                const caster = party.find((member) => member.id === dot.sourceId) ?? party[0]
+                if (!caster) continue
+                const dotDamage = calculateDotDamageForEnemy(caster, currentEnemy, dot)
+                const shieldAbsorbed = Math.min(enemyShield, dotDamage)
+                const hpDamage = dotDamage - shieldAbsorbed
+                enemyShield -= shieldAbsorbed
+                enemyHp = Math.max(0, enemyHp - hpDamage)
+                party = party.map((member) =>
+                    member.id === caster.id
+                        ? { ...member, damageDealt: member.damageDealt + dotDamage }
+                        : member
+                )
+                const nextTurns = dot.turnsRemaining - 1
+                const turnWord = nextTurns === 1 ? "1 turno restante" : `${nextTurns} turnos restantes`
+                const stackSuffix = dot.stacks > 1 ? ` x${dot.stacks}` : ""
+                log = addLog(
+                    log,
+                    `${currentEnemy.data.name} sufre ${numberFormat.format(dotDamage)} DMG por ${DOT_LABEL_MAP[dot.dotType]}${stackSuffix} (${nextTurns > 0 ? turnWord : "expira"}).${enemyHp === 0 ? " Y es derrotado." : ""}`,
+                    "damage",
+                    dotDamage
+                )
+                if (nextTurns > 0) {
+                    remainingDots.push({ ...dot, turnsRemaining: nextTurns })
+                }
+            }
+
+            const enemiesAfterDot = nextState.enemies.map((item, index) =>
+                index === enemyIndex
+                    ? {
+                        ...item,
+                        shield: enemyShield,
+                        activeDots: remainingDots,
+                        data: { ...item.data, hp: enemyHp },
+                    }
+                    : item
+            )
+            const statusAfterDot = getBattleStatus(party, enemiesAfterDot)
+            if (statusAfterDot === "victory") {
+                log = addLog(log, "Victoria. Todos los enemigos fueron derrotados.", "state")
+            }
+            nextState = {
+                ...nextState,
+                party,
+                enemies: enemiesAfterDot,
+                actionValue: actionAt,
+                status: statusAfterDot,
+                log,
+            }
+            currentEnemy = nextState.enemies[enemyIndex]
+            if (nextState.status !== "ongoing" || getEnemyHp(currentEnemy.data) <= 0) {
+                resolvedTurns += 1
+                turn = getNextTurn(nextState)
+                continue
+            }
+        }
+
+        // 2. Enemy selects target and attacks
         const target = nextState.party
             .map((member, index) => ({ member, index }))
             .filter(({ member }) => member.hp > 0)
             .sort((left, right) =>
                 left.member.hp / left.member.maxHp - right.member.hp / right.member.maxHp
             )[0]
-        if (!enemy || !target) break
+        if (!target) break
 
         const damage = Math.max(1, Math.round(target.member.maxHp * ENEMY_DAMAGE_PERCENT * 0.01))
+        const shieldAbsorbed = Math.min(target.member.shield, damage)
+        const hpDamage = damage - shieldAbsorbed
         const party = nextState.party.map((member, index) =>
-            index === target.index ? { ...member, hp: Math.max(0, member.hp - damage) } : member
+            index === target.index
+                ? { ...member, shield: member.shield - shieldAbsorbed, hp: Math.max(0, member.hp - hpDamage) }
+                : member
         )
         const enemies = nextState.enemies.map((item, index) =>
             index === enemyIndex
-                ? { ...item, nextActionAt: actionAt + 10000 / Math.max(1, item.data.speed ?? 100) }
+                ? {
+                    ...item,
+                    activeEffects: tickEffects(item.activeEffects),
+                    nextActionAt: actionAt + 10000 / Math.max(1, item.data.speed ?? 100),
+                }
                 : item
         )
         const status = getBattleStatus(party, enemies)
@@ -222,11 +493,18 @@ export function resolveEnemyTurns(state: CombatState): CombatState {
             status,
             log: addLog(
                 nextState.log,
-                `${enemy.data.name} ataca a ${target.member.name} y causa ${numberFormat.format(damage)} de daño${status === "defeat" ? ". El equipo cae derrotado." : "."}`,
+                `${currentEnemy.data.name} ataca a ${target.member.name} y causa ${numberFormat.format(hpDamage)} de daño${shieldAbsorbed > 0 ? ` (${numberFormat.format(shieldAbsorbed)} absorbido por el escudo)` : ""}${status === "defeat" ? ". El equipo cae derrotado." : "."}`,
                 "damage",
                 damage
             ),
         }
+
+        // 3. Trigger counter follow-ups (on_hit_taken) and resolve them immediately
+        if (nextState.status === "ongoing" && nextState.party[target.index]?.hp > 0) {
+            nextState = enqueueFollowUps(nextState, "on_hit_taken", target.member.id, currentEnemy.id)
+            nextState = resolvePendingFollowUps(nextState)
+        }
+
         resolvedTurns += 1
         turn = getNextTurn(nextState)
     }
@@ -234,43 +512,113 @@ export function resolveEnemyTurns(state: CombatState): CombatState {
     return nextState
 }
 
-function getTargetIndexes(
-    enemies: CombatEnemy[],
-    targetId: string,
-    mode: ActionTargetMode
-): number[] {
-    const targetIndex = enemies.findIndex(
-        (enemy) => enemy.id === targetId && getEnemyHp(enemy.data) > 0
-    )
-    if (targetIndex < 0) {
-        const firstActive = enemies.findIndex((enemy) => getEnemyHp(enemy.data) > 0)
-        if (firstActive < 0) return []
-        return mode === "aoe"
-            ? enemies.map((enemy, index) => getEnemyHp(enemy.data) > 0 ? index : -1).filter((index) => index >= 0)
-            : [firstActive]
-    }
-    if (mode === "single") return [targetIndex]
-    if (mode === "aoe") {
-        return enemies.flatMap((enemy, index) =>
-            getEnemyHp(enemy.data) > 0 ? [index] : []
-        )
-    }
-    return [targetIndex - 1, targetIndex, targetIndex + 1].filter(
-        (index) => index >= 0 && index < enemies.length && getEnemyHp(enemies[index].data) > 0
-    )
+interface SkillTarget {
+    index: number
+    multiplier: number
 }
 
-function getDamageForTarget(actor: Combatant, target: CombatEnemy, action: ActionDefinition): number {
-    const stats = actor.stats
+function getSkillTargets(
+    enemies: CombatEnemy[],
+    targetId: string,
+    skill: Pick<SkillDefinition, "targetType" | "multiplier" | "adjacentMultiplier" | "bounceCount">,
+    targetMode: ActionTargetMode = "single"
+): SkillTarget[] {
+    const activeIndexes = enemies.flatMap((enemy, index) =>
+        getEnemyHp(enemy.data) > 0 ? [index] : []
+    )
+    if (activeIndexes.length === 0 || !["single_enemy", "blast", "aoe_enemy", "bounce"].includes(skill.targetType)) {
+        return []
+    }
+
+    const requestedIndex = enemies.findIndex((enemy) => enemy.id === targetId)
+    const selectedIndex = activeIndexes.includes(requestedIndex) ? requestedIndex : activeIndexes[0]
+    const multiplier = skill.multiplier ?? 0
+    const usesTargetMode = skill.targetType === "single_enemy" && targetMode !== "single"
+    const targetType = usesTargetMode
+        ? targetMode === "blast" ? "blast" : "aoe_enemy"
+        : skill.targetType
+    const adjacentMultiplier = usesTargetMode
+        ? multiplier
+        : skill.adjacentMultiplier ?? 0
+
+    switch (targetType) {
+        case "blast":
+            return [selectedIndex - 1, selectedIndex, selectedIndex + 1]
+                .filter((index) => activeIndexes.includes(index))
+                .map((index) => ({
+                    index,
+                    multiplier: index === selectedIndex ? multiplier : adjacentMultiplier,
+                }))
+        case "aoe_enemy":
+            return activeIndexes.map((index) => ({ index, multiplier }))
+        case "bounce": {
+            const start = activeIndexes.indexOf(selectedIndex)
+            const count = Math.max(1, skill.bounceCount ?? 1)
+            return Array.from({ length: count }, (_, hit) => ({
+                index: activeIndexes[(start + hit) % activeIndexes.length],
+                multiplier,
+            }))
+        }
+        case "single_enemy":
+            return [{ index: selectedIndex, multiplier }]
+        default:
+            return []
+    }
+}
+
+function getEffectiveStats(actor: Combatant): TotalStatsValues {
+    const stats = { ...actor.stats }
+    for (const active of actor.activeEffects) {
+        if (active.effect.type !== "buff") continue
+        const value = active.effect.value * 100
+        switch (active.effect.stat) {
+            case "atk_percent": stats.atkPercent += value; break
+            case "hp_percent": stats.hpPercent += value; break
+            case "def_percent": stats.defPercent += value; break
+            case "crit_dmg": stats.dmgCrit += value; break
+            case "crit_rate": stats.propCrit += value; break
+            case "dmg":
+            case "dmg_percent": stats.dmg += value; break
+            case "break_effect": stats.breakEffect += value; break
+        }
+    }
+    return stats
+}
+
+function getDamageForTarget(
+    actor: Combatant,
+    target: CombatEnemy,
+    skill: SkillDefinition,
+    multiplier: number
+): number {
+    if (skill.damageType === "none" || multiplier <= 0) return 0
+    const stats = getEffectiveStats(actor)
+    const scalingStat = skill.scalingStat ?? "atk"
+    const attackCategory: AttackType = skill.type === "basic"
+        ? "basic"
+        : skill.type === "ultimate"
+            ? "ultimate"
+            : "skill"
+    const vulnerability = target.activeEffects
+        .filter((active) => active.effect.type === "debuff" && ["dmg_taken", "vulnerability"].includes(active.effect.stat ?? ""))
+        .reduce((total, active) => total + active.effect.value * 100, 0)
+    const defenseReduction = target.activeEffects
+        .filter((active) => active.effect.type === "debuff" && active.effect.stat === "def_reduction")
+        .reduce((total, active) => total + active.effect.value * 100, 0)
+    const enemy = {
+        ...target.data,
+        vulnerability: (target.data.vulnerability ?? 0) + vulnerability,
+        defenseReduction: (target.data.defenseReduction ?? 0) + defenseReduction,
+    }
     const damageInput = buildDamageInput({
         damageType: "general",
-        baseStat: getStatValue("atk", actor.base, stats),
-        attackElement: actor.element,
-        attackCategory: action.attackCategory,
+        baseStat: getStatValue(scalingStat, actor.base, stats),
+        attackElement: skill.damageType,
+        attackCategory,
         attackerLevel: actor.level,
         damageBonus: stats.dmg,
-        elementalDamageBonus: stats.elementalDmg[actor.element] ?? 0,
-        typeDamageBonus: stats.typeDamage[action.attackCategory] ?? 0,
+        elementalDamageBonus: stats.elementalDmg[skill.damageType] ?? 0,
+        typeDamageBonus: stats.typeDamage[attackCategory] ?? 0,
         originalDmg: stats.originalDmg,
         critRate: stats.propCrit,
         critDamage: stats.dmgCrit,
@@ -282,12 +630,12 @@ function getDamageForTarget(actor: Combatant, target: CombatEnemy, action: Actio
         punchline: 0,
         certifiedBanger: 0,
         hasCertifiedBanger: false,
-        toughnessReduction: action.toughness,
+        toughnessReduction: skill.toughnessDamage,
         toughnessEfficiency: 0,
         breakEffect: stats.breakEffect,
         breakDamage: stats.breakDamage,
         superBreakDamage: stats.superBreakDamage,
-    }, target.data, action.multiplier)
+    }, enemy, multiplier * 100)
     return Math.max(0, Math.floor(calculateDamage(damageInput).expected))
 }
 
@@ -299,178 +647,361 @@ export function getActionDamagePreview(
     actionType: ActionType
 ): number {
     if (!actor) return 0
-    const action = ACTIONS[actionType]
-    return getTargetIndexes(enemies, targetId, targetMode).reduce(
-        (total, index) => total + getDamageForTarget(actor, enemies[index], action),
+    const skill = getActionDefinition(actor, actionType)
+    return getSkillTargets(enemies, targetId, skill, targetMode).reduce(
+        (total, target) => total + skill.hits.reduce(
+            (hitTotal, hit) => hitTotal + getDamageForTarget(actor, enemies[target.index], skill, target.multiplier * hit.ratio),
+            0
+        ),
         0
     )
+}
+
+function effectTargets(
+    effect: SkillEffect,
+    actorIndex: number,
+    party: Combatant[],
+    enemies: CombatEnemy[],
+    targetId: string,
+    allyTargetId: number | null
+): { side: "party" | "enemy"; index: number }[] {
+    if (effect.target === "self") {
+        return [{ side: "party", index: actorIndex }]
+    }
+    if (effect.target === "single_ally") {
+        const selectedIndex = party.findIndex((member) => member.id === allyTargetId && member.hp > 0)
+        return [{ side: "party", index: selectedIndex >= 0 ? selectedIndex : actorIndex }]
+    }
+    if (effect.target === "all_allies") {
+        return party.flatMap((member, index) => member.hp > 0 ? [{ side: "party" as const, index }] : [])
+    }
+    const targets = getSkillTargets(enemies, targetId, {
+        targetType: effect.target,
+        multiplier: 1,
+        adjacentMultiplier: 1,
+        bounceCount: 1,
+    }, "single")
+    return targets.map(({ index }) => ({ side: "enemy", index }))
+}
+
+function applySkillEffects(
+    state: CombatState,
+    actorIndex: number,
+    skill: SkillDefinition,
+    targetId: string,
+    allyTargetId: number | null
+): CombatState {
+    let party = state.party
+    let enemies = state.enemies
+    let skillPoints = state.skillPoints
+    let log = state.log
+    const actor = state.party[actorIndex]
+    const sourceStats = getEffectiveStats(actor)
+
+    for (const effect of skill.effects) {
+        if ((effect.chance ?? 1) < 1 && Math.random() >= (effect.chance ?? 1)) continue
+        const targets = effectTargets(effect, actorIndex, party, enemies, targetId, allyTargetId)
+        if (effect.type === "sp_change") {
+            skillPoints = Math.max(0, Math.min(MAX_SKILL_POINTS, skillPoints + Math.trunc(effect.value)))
+            log = addLog(log, `${skill.name}: SP ${effect.value >= 0 ? "+" : ""}${Math.trunc(effect.value)}.`, "state")
+            continue
+        }
+
+        for (const target of targets) {
+            const scale = effect.scalingStat
+                ? getStatValue(effect.scalingStat, actor.base, sourceStats) * effect.value
+                : effect.value
+            if (target.side === "party") {
+                party = party.map((member, index) => {
+                    if (index !== target.index) return member
+                    if (effect.type === "heal") {
+                        const amount = Math.max(0, Math.round(scale))
+                        log = addLog(log, `${member.name} recupera ${numberFormat.format(amount)} HP.`, "state")
+                        return { ...member, hp: Math.min(member.maxHp, member.hp + amount) }
+                    }
+                    if (effect.type === "shield") {
+                        const amount = Math.max(0, Math.round(scale))
+                        log = addLog(log, `${member.name} obtiene ${numberFormat.format(amount)} de escudo.`, "state")
+                        return { ...member, shield: member.shield + amount }
+                    }
+                    if (effect.type === "energy_regen") {
+                        return { ...member, energy: Math.min(member.maxEnergy, member.energy + effect.value) }
+                    }
+                    if (effect.type === "action_advance") {
+                        return {
+                            ...member,
+                            nextActionAt: Math.max(state.actionValue, member.nextActionAt - 10000 / member.speed * effect.value),
+                        }
+                    }
+                    if (effect.type === "add_stack") {
+                        const add = Math.max(1, Math.trunc(effect.value || 1))
+                        const nextStacks = member.followUpStacks + add
+                        log = addLog(log, `${member.name} obtiene +${add} carga (${nextStacks}).`, "state")
+                        return { ...member, followUpStacks: nextStacks }
+                    }
+                    if ((effect.type === "buff" || effect.type === "debuff") && effect.duration > 0) {
+                        return {
+                            ...member,
+                            activeEffects: [
+                                ...member.activeEffects.filter((active) => active.effect.id !== effect.id),
+                                { effect, turnsRemaining: effect.duration },
+                            ],
+                        }
+                    }
+                    return member
+                })
+            } else {
+                enemies = enemies.map((enemy, index) => {
+                    if (index !== target.index) return enemy
+                    if (effect.type === "heal") {
+                        const amount = Math.max(0, Math.round(scale))
+                        return { ...enemy, data: { ...enemy.data, hp: Math.min(getEnemyMaxHp(enemy.data), getEnemyHp(enemy.data) + amount) } }
+                    }
+                    if (effect.type === "shield") return { ...enemy, shield: enemy.shield + Math.max(0, Math.round(scale)) }
+                    if (effect.type === "action_advance") {
+                        return {
+                            ...enemy,
+                            nextActionAt: Math.max(state.actionValue, enemy.nextActionAt - 10000 / Math.max(1, enemy.data.speed ?? 100) * effect.value),
+                        }
+                    }
+                    if (effect.type === "apply_dot" && effect.dot) {
+                        const dotCfg = effect.dot
+                        const maxStacks = dotCfg.maxStacks ?? (dotCfg.dotType === "wind_shear" ? 5 : 1)
+                        const existing = enemy.activeDots.find(
+                            (active) => active.sourceId === actor.id && active.dotType === dotCfg.dotType
+                        )
+                        const nextDot: ActiveDot = existing
+                            ? {
+                                ...existing,
+                                multiplier: dotCfg.multiplier,
+                                scalingStat: dotCfg.scalingStat,
+                                turnsRemaining: Math.max(existing.turnsRemaining, dotCfg.duration),
+                                stacks: Math.min(maxStacks, existing.stacks + 1),
+                                maxStacks,
+                            }
+                            : {
+                                id: `${actor.id}-${dotCfg.dotType}`,
+                                sourceId: actor.id,
+                                dotType: dotCfg.dotType,
+                                multiplier: dotCfg.multiplier,
+                                scalingStat: dotCfg.scalingStat,
+                                damageType: DOT_ELEMENT_MAP[dotCfg.dotType],
+                                turnsRemaining: Math.max(1, dotCfg.duration),
+                                stacks: 1,
+                                maxStacks,
+                            }
+                        const stackSuffix = nextDot.stacks > 1 ? ` x${nextDot.stacks}` : ""
+                        log = addLog(
+                            log,
+                            `${enemy.data.name} recibe ${DOT_LABEL_MAP[dotCfg.dotType]}${stackSuffix} (${nextDot.turnsRemaining} ${nextDot.turnsRemaining === 1 ? "turno" : "turnos"}).`,
+                            "state"
+                        )
+                        return {
+                            ...enemy,
+                            activeDots: [
+                                ...enemy.activeDots.filter((active) => active.id !== nextDot.id),
+                                nextDot,
+                            ],
+                        }
+                    }
+                    if ((effect.type === "buff" || effect.type === "debuff") && effect.duration > 0) {
+                        return {
+                            ...enemy,
+                            activeEffects: [
+                                ...enemy.activeEffects.filter((active) => active.effect.id !== effect.id),
+                                { effect, turnsRemaining: effect.duration },
+                            ],
+                        }
+                    }
+                    return enemy
+                })
+            }
+        }
+        if (effect.type === "buff" || effect.type === "debuff") {
+            log = addLog(log, `${skill.name} aplica ${effect.stat ?? effect.type} (${effect.duration} turnos).`, "state")
+        }
+    }
+    let nextState: CombatState = { ...state, party, enemies, skillPoints, log }
+    if (skill.effects.some((effect) => effect.type === "add_stack")) {
+        nextState = enqueueFollowUps(nextState, "on_stack_full", actor.id, targetId)
+    }
+    return nextState
+}
+
+function tickEffects(effects: ActiveSkillEffect[]): ActiveSkillEffect[] {
+    return effects.flatMap((active) =>
+        active.turnsRemaining > 1
+            ? [{ ...active, turnsRemaining: active.turnsRemaining - 1 }]
+            : []
+    )
+}
+
+function resolvePartySkill(
+    state: CombatState,
+    actorIndex: number,
+    skill: SkillDefinition,
+    targetId: string,
+    targetMode: ActionTargetMode,
+    allyTargetId: number | null,
+    takesTurn: boolean,
+    isFollowUp: boolean = false
+): CombatState {
+    const actor = state.party[actorIndex]
+    if (!isFollowUp && skill.spCost > 0 && state.skillPoints < skill.spCost) return state
+    const energyCost = takesTurn || isFollowUp ? 0 : skill.energyCost ?? actor.maxEnergy
+    if (!takesTurn && !isFollowUp && actor.energy < energyCost) return state
+
+    const skillTargets = getSkillTargets(state.enemies, targetId, skill, targetMode)
+    let totalDamage = 0
+    let breaks = 0
+    let brokenEnemyId: string | null = null
+    let enemies = state.enemies
+    let log = addLog(
+        state.log,
+        isFollowUp
+            ? `${actor.name} lanza Ataque Adicional: ${skill.name}.`
+            : takesTurn
+                ? `${actor.name} usa ${skill.name}.`
+                : `${actor.name} activa ${skill.name}.`,
+        "turn"
+    )
+    for (const skillTarget of skillTargets) {
+        if (skillTarget.multiplier <= 0 || skill.damageType === "none") continue
+        for (const hit of skill.hits) {
+            const enemy = enemies[skillTarget.index]
+            if (getEnemyHp(enemy.data) <= 0) break
+            const damage = getDamageForTarget(actor, enemy, skill, skillTarget.multiplier * hit.ratio)
+            totalDamage += damage
+            const shieldDamage = Math.min(enemy.shield, damage)
+            const hpDamage = damage - shieldDamage
+            const hp = Math.max(0, getEnemyHp(enemy.data) - hpDamage)
+            const damageType = skill.damageType
+            const weaknesses = enemy.data.weaknesses ?? [enemy.data.weakness]
+            const toughness = Math.max(0, enemy.data.toughness ?? enemy.data.maxToughness ?? 0)
+            const toughnessDamage = skill.toughnessDamage * hit.toughnessRatio
+            const reducesToughness = weaknesses.includes(damageType) && !enemy.data.toughnessBroken
+            const remainingToughness = reducesToughness
+                ? Math.max(0, toughness - toughnessDamage)
+                : toughness
+            const breaksToughness = reducesToughness && toughness > 0 && remainingToughness === 0
+            if (breaksToughness) {
+                breaks += 1
+                brokenEnemyId = enemy.id
+            }
+            enemies = enemies.map((currentEnemy, index) => index === skillTarget.index
+                ? {
+                    ...currentEnemy,
+                    shield: currentEnemy.shield - shieldDamage,
+                    data: {
+                        ...currentEnemy.data,
+                        hp,
+                        toughness: remainingToughness,
+                        toughnessBroken: currentEnemy.data.toughnessBroken || breaksToughness,
+                    },
+                }
+                : currentEnemy)
+            log = addLog(
+                log,
+                `${enemy.data.name} recibe ${numberFormat.format(damage)} de daño${shieldDamage > 0 ? ` (${numberFormat.format(shieldDamage)} absorbido por el escudo)` : ""}${hp === 0 ? " y es derrotado." : "."}`,
+                "damage",
+                damage
+            )
+            if (breaksToughness) {
+                log = addLog(log, `${enemy.data.name} pierde toda su firmeza y queda en ruptura.`, "break")
+            }
+        }
+    }
+
+    const actorTurn = takesTurn ? getNextTurn(state) : null
+    const party = state.party.map((member, index) => index === actorIndex
+        ? {
+            ...member,
+            energy: Math.min(member.maxEnergy, Math.max(0, member.energy - energyCost) + skill.energyGain),
+            activeEffects: takesTurn ? tickEffects(member.activeEffects) : member.activeEffects,
+            followUpCooldown: takesTurn && member.followUpCooldown > 0
+                ? member.followUpCooldown - 1
+                : member.followUpCooldown,
+            ...(actorTurn ? { nextActionAt: actorTurn.actionAt + 10000 / member.speed } : {}),
+            damageDealt: member.damageDealt + totalDamage,
+            turnsTaken: member.turnsTaken + (takesTurn ? 1 : 0),
+            breaksCaused: member.breaksCaused + breaks,
+        }
+        : member)
+    const skillPoints = isFollowUp
+        ? state.skillPoints
+        : Math.max(0, Math.min(MAX_SKILL_POINTS, state.skillPoints - skill.spCost))
+    let nextState: CombatState = {
+        ...state,
+        party,
+        enemies,
+        skillPoints,
+        actionValue: actorTurn?.actionAt ?? state.actionValue,
+        status: getBattleStatus(party, enemies),
+        log,
+    }
+    nextState = applySkillEffects(nextState, actorIndex, skill, targetId, allyTargetId)
+
+    if (nextState.status === "ongoing" && !isFollowUp) {
+        if (brokenEnemyId) {
+            nextState = enqueueFollowUps(nextState, "on_enemy_broken", actor.id, brokenEnemyId)
+        }
+        if (takesTurn) {
+            nextState = enqueueFollowUps(nextState, "on_ally_attack", actor.id, targetId)
+        } else if (skill.type === "ultimate") {
+            nextState = enqueueFollowUps(nextState, "on_ally_ultimate", actor.id, targetId)
+        }
+    }
+
+    if (nextState.status === "victory") {
+        nextState = { ...nextState, log: addLog(nextState.log, "Victoria. Todos los enemigos fueron derrotados.", "state") }
+    }
+    return nextState
 }
 
 export function performAction(
     state: CombatState,
     actionType: ActionType,
     targetId: string,
-    targetMode: ActionTargetMode
+    targetMode: ActionTargetMode,
+    allyTargetId: number | null = null
 ): CombatState {
-    let nextState = resolveEnemyTurns(state)
+    const nextState = resolveEnemyTurns(state)
     const turn = getNextTurn(nextState)
     if (nextState.status !== "ongoing" || turn?.side !== "party") return nextState
-
-    const actor = nextState.party[turn.index]
-    const action = ACTIONS[actionType]
-    if (actionType === "skill" && nextState.skillPoints <= 0) return nextState
-    const targetIndexes = getTargetIndexes(nextState.enemies, targetId, targetMode)
-    if (!actor || targetIndexes.length === 0) return nextState
-
-    let totalDamage = 0
-    let breaks = 0
-    const hitLogs: { text: string; category: CombatLogCategory; damage?: number }[] = []
-    const enemies = nextState.enemies.map((enemy, index) => {
-        if (!targetIndexes.includes(index)) return enemy
-        const damage = getDamageForTarget(actor, enemy, action)
-        totalDamage += damage
-        const hp = Math.max(0, getEnemyHp(enemy.data) - damage)
-        const weaknesses = enemy.data.weaknesses ?? [enemy.data.weakness]
-        const toughness = Math.max(0, enemy.data.toughness ?? enemy.data.maxToughness ?? 0)
-        const reducesToughness = weaknesses.includes(actor.element) && !enemy.data.toughnessBroken
-        const remainingToughness = reducesToughness
-            ? Math.max(0, toughness - action.toughness)
-            : toughness
-        const breaksToughness = reducesToughness && toughness > 0 && remainingToughness === 0
-        if (breaksToughness) breaks += 1
-        hitLogs.push({
-            text: `${enemy.data.name} recibe ${numberFormat.format(damage)} de daño${hp === 0 ? " y es derrotado." : "."}`,
-            category: "damage",
-            damage,
-        })
-        if (breaksToughness) {
-            hitLogs.push({
-                text: `${enemy.data.name} pierde toda su firmeza y queda en ruptura.`,
-                category: "break",
-            })
-        }
-        return {
-            ...enemy,
-            data: {
-                ...enemy.data,
-                hp,
-                toughness: remainingToughness,
-                toughnessBroken: enemy.data.toughnessBroken || breaksToughness,
-            },
-        }
-    })
-
-    const party = nextState.party.map((member, index) =>
-        index === turn.index
-            ? {
-                ...member,
-                energy: Math.min(member.maxEnergy, member.energy + action.energyGain),
-                nextActionAt: turn.actionAt + 10000 / member.speed,
-                damageDealt: member.damageDealt + totalDamage,
-                turnsTaken: member.turnsTaken + 1,
-                breaksCaused: member.breaksCaused + breaks,
-            }
-            : member
+    const afterSkill = resolvePartySkill(
+        nextState,
+        turn.index,
+        getActionDefinition(nextState.party[turn.index], actionType),
+        targetId,
+        targetMode,
+        allyTargetId,
+        true
     )
-    const skillPoints = Math.max(
-        0,
-        Math.min(MAX_SKILL_POINTS, nextState.skillPoints + action.skillPointChange)
-    )
-    const status = getBattleStatus(party, enemies)
-    const logs = [
-        `${actor.name} usa ${action.name.toLowerCase()}${targetMode === "single" ? "" : ` (${targetMode === "blast" ? "Blast" : "AoE"})`}.`,
-        ...hitLogs.map(({ text }) => text),
-        ...(status === "victory" ? ["Victoria. Todos los enemigos fueron derrotados."] : []),
-    ]
-    const categories = ["turn" as const, ...hitLogs.map(({ category }) => category)]
-    const damages = [undefined, ...hitLogs.map(({ damage }) => damage)]
-    const log = logs.reduce(
-        (currentLog, line, index) => addLog(currentLog, line, categories[index], damages[index]),
-        nextState.log
-    )
-    nextState = {
-        ...nextState,
-        party,
-        enemies,
-        skillPoints,
-        actionValue: turn.actionAt,
-        status,
-        log,
-    }
-    return resolveEnemyTurns(nextState)
+    const afterFollowUps = resolvePendingFollowUps(afterSkill)
+    return resolveEnemyTurns(afterFollowUps)
 }
 
 export function performUltimate(
     state: CombatState,
     actorId: number,
     targetId: string,
-    targetMode: ActionTargetMode
+    targetMode: ActionTargetMode,
+    allyTargetId: number | null = null
 ): CombatState {
     if (state.status !== "ongoing") return state
     const actorIndex = state.party.findIndex((member) => member.id === actorId && member.hp > 0)
     if (actorIndex < 0) return state
-    const actor = state.party[actorIndex]
-    if (actor.energy < actor.maxEnergy) return state
-
-    const ultimate: ActionDefinition = {
-        name: "Definitiva",
-        multiplier: 300,
-        toughness: 30,
-        energyGain: 0,
-        skillPointChange: 0,
-        attackCategory: "ultimate",
-    }
-    const targetIndexes = getTargetIndexes(state.enemies, targetId, targetMode)
-    if (targetIndexes.length === 0) return state
-
-    let totalDamage = 0
-    let breaks = 0
-    const hitLogs: { text: string; category: CombatLogCategory; damage?: number }[] = []
-    const enemies = state.enemies.map((enemy, index) => {
-        if (!targetIndexes.includes(index)) return enemy
-        const damage = getDamageForTarget(actor, enemy, ultimate)
-        totalDamage += damage
-        const hp = Math.max(0, getEnemyHp(enemy.data) - damage)
-        const weaknesses = enemy.data.weaknesses ?? [enemy.data.weakness]
-        const toughness = Math.max(0, enemy.data.toughness ?? enemy.data.maxToughness ?? 0)
-        const reducesToughness = weaknesses.includes(actor.element) && !enemy.data.toughnessBroken
-        const remainingToughness = reducesToughness ? Math.max(0, toughness - ultimate.toughness) : toughness
-        const breaksToughness = reducesToughness && toughness > 0 && remainingToughness === 0
-        if (breaksToughness) breaks += 1
-        hitLogs.push({
-            text: `${enemy.data.name} recibe ${numberFormat.format(damage)} de daño${hp === 0 ? " y es derrotado." : "."}`,
-            category: "damage",
-            damage,
-        })
-        if (breaksToughness) hitLogs.push({
-            text: `${enemy.data.name} pierde toda su firmeza y queda en ruptura.`,
-            category: "break",
-        })
-        return {
-            ...enemy,
-            data: {
-                ...enemy.data,
-                hp,
-                toughness: remainingToughness,
-                toughnessBroken: enemy.data.toughnessBroken || breaksToughness,
-            },
-        }
-    })
-    const party = state.party.map((member, index) =>
-        index === actorIndex
-            ? {
-                ...member,
-                energy: 0,
-                damageDealt: member.damageDealt + totalDamage,
-                breaksCaused: member.breaksCaused + breaks,
-            }
-            : member
+    const stateAfterUltimate = resolvePartySkill(
+        state,
+        actorIndex,
+        state.party[actorIndex].skillKit.ultimate,
+        targetId,
+        targetMode,
+        allyTargetId,
+        false
     )
-    const status = getBattleStatus(party, enemies)
-    let log = addLog(state.log, `${actor.name} activa su definitiva (${targetMode === "single" ? "objetivo único" : targetMode === "blast" ? "Blast" : "AoE"}).`, "turn")
-    for (const entry of hitLogs) log = addLog(log, entry.text, entry.category, entry.damage)
-    if (status === "victory") log = addLog(log, "Victoria. Todos los enemigos fueron derrotados.", "state")
-    return { ...state, party, enemies, status, log }
+    if (stateAfterUltimate === state) return state
+    return resolvePendingFollowUps(stateAfterUltimate)
 }
 
 export function updateBattleEnemy(

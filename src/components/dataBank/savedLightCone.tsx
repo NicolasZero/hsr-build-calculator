@@ -14,7 +14,7 @@ import {
 import { useCharacter } from "@/contexts/teamContext"
 import { eliminarConoLuz } from "@/lib/indexedDB"
 import { formatDateTime } from "@/lib/characterBuild"
-import type { StoredLightCone } from "@/schema/lightCone"
+import type { StoredLightCone } from "@/schemas/lightCone"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

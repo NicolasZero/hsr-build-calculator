@@ -5,8 +5,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { ELEMENTS } from "@/const/element"
 import { useTranslation } from "react-i18next"
-import type { Element } from "@/schema/statsData"
-import type { EnemyData } from "@/schema/enemyData"
+import type { Element } from "@/schemas/statsData"
+import type { EnemyData } from "@/schemas/enemyData"
 
 interface EnemyModalProps {
     open: boolean

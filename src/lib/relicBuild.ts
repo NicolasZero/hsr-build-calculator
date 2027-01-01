@@ -1,8 +1,8 @@
 import type { StoredCharacterBuild } from "@/lib/indexedDB"
-import type { Character } from "@/schema/character"
-import type { BuffData } from "@/schema/buffData"
-import type { RelicData } from "@/schema/relicData"
-import type { StoredRelic } from "@/schema/savedRelic"
+import type { Character } from "@/schemas/character"
+import type { BuffData } from "@/schemas/buffData"
+import type { RelicData } from "@/schemas/relicData"
+import type { StoredRelic } from "@/schemas/savedRelic"
 
 export const getEquippedRelicSet = (
     character: Character,

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { useTranslation } from "react-i18next"
 import CharacterImage from "@/components/characters/characterImage"
 import type { Combatant } from "@/utils/combatSimulator"
-import { getPercent } from "@/utils/combatSimulator"
+import { getPercent, getUltimateEnergyCost } from "@/utils/combatSimulator"
 
 const numberFormat = new Intl.NumberFormat("es")
 interface AllyHudProps {
@@ -19,8 +19,9 @@ export function AllyHud({ party, activeId, disabled, onActivateUltimate }: AllyH
         <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {party.map((member) => {
                 const hpPercent = getPercent(member.hp, member.maxHp)
+                const ultimateCost = getUltimateEnergyCost(member)
                 // const energyPercent = getPercent(member.energy, member.maxEnergy)
-                const ultimateReady = member.hp > 0 && member.energy >= member.maxEnergy && !disabled
+                const ultimateReady = member.hp > 0 && member.energy >= ultimateCost && !disabled
                 return (
                     <article key={member.id} className={`rounded-xl border bg-card ${activeId === member.id ? "-translate-y-0.5 border-primary/70" : "border-border"} ${member.hp <= 0 ? "opacity-50" : ""}`}>
                         <CharacterImage name={member.name} className="w-full object-cover aspect-square" image={member.image || undefined} />
@@ -33,7 +34,7 @@ export function AllyHud({ party, activeId, disabled, onActivateUltimate }: AllyH
                                 </div>
                                 <Button type="button" size="sm" variant={ultimateReady ? "default" : "outline"} className={`h-8 shrink-0 px-2 text-[10px] ${ultimateReady ? "bg-amber-500 text-background hover:bg-amber-400" : "text-muted-foreground"}`} disabled={!ultimateReady} onClick={() => onActivateUltimate(member.id)} aria-label={t("combat.activateUltimate", { name: member.name })}>
                                     <LightningIcon size={14} weight={ultimateReady ? "fill" : "regular"} />
-                                    {ultimateReady ? t("combat.ultimate") : `${numberFormat.format(member.energy)}/${numberFormat.format(member.maxEnergy)}`}
+                                    {ultimateReady ? t("combat.ultimate") : `${numberFormat.format(member.energy)}/${numberFormat.format(ultimateCost)}`}
                                 </Button>
                             </div>
                             <div className="mt-3 flex justify-between text-[10px] text-muted-foreground tabular-nums">

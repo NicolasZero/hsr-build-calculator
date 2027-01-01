@@ -1,4 +1,4 @@
-import type { PlayablePath } from "@/schema/statsData"
+import type { PlayablePath } from "@/schemas/statsData"
 
 export const playablebPath: PlayablePath[] = [
     "preservation",

@@ -9,9 +9,9 @@ import {
     type ChartConfig,
 } from "@/components/ui/chart"
 import type { TeamMember } from "@/contexts/teamContext"
-import type { TotalStatsValues } from "@/schema/buffData"
+import type { TotalStatsValues } from "@/schemas/buffData"
 import { useTranslation } from "react-i18next"
-import type { BuffType } from "@/schema/buffData"
+import type { BuffType } from "@/schemas/buffData"
 import { visibleBuff } from "@/const/buffType"
 
 interface TeamStatsChartProps {
@@ -74,14 +74,14 @@ export default function TeamStatsChart({ teamMembers, contributions }: TeamStats
                         memberKey(member.id),
                         key === "dmg"
                             ? (contributions[member.id]?.dmg ?? 0) +
-                                Object.values(contributions[member.id]?.elementalDmg ?? {}).reduce(
-                                    (sum, value) => sum + value,
-                                    0
-                                ) +
-                                Object.values(contributions[member.id]?.typeDamage ?? {}).reduce(
-                                    (sum, value) => sum + value,
-                                    0
-                                )
+                            Object.values(contributions[member.id]?.elementalDmg ?? {}).reduce(
+                                (sum, value) => sum + value,
+                                0
+                            ) +
+                            Object.values(contributions[member.id]?.typeDamage ?? {}).reduce(
+                                (sum, value) => sum + value,
+                                0
+                            )
                             : contributions[member.id]?.[key] ?? 0,
                     ])
                 ),

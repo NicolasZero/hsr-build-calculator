@@ -1,7 +1,7 @@
 ﻿import { Suspense, useState, lazy, type Dispatch, type SetStateAction } from "react"
 import NewBuffModal from "./buffsTable/buffModal"
 import ConfirmModal from "@/components/general/buffsTable/deleteBuff"
-import type { BuffData, Origen } from "@/schema/buffData"
+import type { BuffData, Origen } from "@/schemas/buffData"
 import { useCharacter } from "@/contexts/teamContext"
 import { addBuffFromForm, editBuffFromForm } from "@/lib/buffManager"
 

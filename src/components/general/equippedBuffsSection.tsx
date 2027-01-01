@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import type { BuffData } from "@/schema/buffData"
+import type { BuffData } from "@/schemas/buffData"
 import { PowerIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { getBuffLabel } from "@/utils/buffLabel"

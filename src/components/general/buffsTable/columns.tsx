@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
 import { TrashIcon, PenIcon, PowerIcon } from "@phosphor-icons/react"
-import type { BuffData } from "@/schema/buffData"
+import type { BuffData } from "@/schemas/buffData"
 import TranslatedBuffLabel from "./translatedBuffLabel"
 
 declare module "@tanstack/react-table" {

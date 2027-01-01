@@ -3,7 +3,7 @@ import { MagnifyingGlassIcon, SparkleIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import type { StoredRelic } from "@/schema/savedRelic"
+import type { StoredRelic } from "@/schemas/savedRelic"
 
 interface RelicPickerModalProps {
     open: boolean

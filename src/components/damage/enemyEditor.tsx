@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { ELEMENTS } from "@/const/element"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
-import type { EnemyData } from "@/schema/enemyData"
-import type { Element } from "@/schema/statsData"
+import type { EnemyData } from "@/schemas/enemyData"
+import type { Element } from "@/schemas/statsData"
 import { DamageField } from "./damageField"
 
 interface EnemyEditorProps {

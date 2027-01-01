@@ -1,8 +1,8 @@
 import { PencilSimpleIcon, ShieldIcon, TrashIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
-import type { EnemyData } from "@/schema/enemyData"
-import type { Element } from "@/schema/statsData"
+import type { EnemyData } from "@/schemas/enemyData"
+import type { Element } from "@/schemas/statsData"
 
 export function EnemyCard({
     enemy,

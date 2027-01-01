@@ -1,8 +1,8 @@
 // import type { Element } from "@/schema/element"
 import { exultationLevelMultiplier, superBreakLevelMultiplier } from "@/const/levelMultiplier"
-import type { TotalStatsValues } from "@/schema/buffData"
+import type { TotalStatsValues } from "@/schemas/buffData"
 
-export type DamageType = "general" | "elation" | "superBreak"
+export type DamageType = "general" | "elation" | "superBreak" | "dot"
 
 export interface DamageCalculationInput {
     damageType: DamageType
@@ -259,12 +259,48 @@ function calculateSuperBreakDamage(input: DamageCalculationInput): DamageCalcula
     }
 }
 
+/**
+ * Calcula el daño en el tiempo (DoT).
+ *
+ * Igual que el daño general pero NO puede hacer crítico.
+ */
+function calculateDotDamage(input: DamageCalculationInput): DamageCalculationResult {
+    const shared = sharedMultipliers(input)
+    const baseDamage = input.baseStat * (input.skillMultiplier * 0.01)
+    const originalDmgMultiplier = 1 + input.originalDmg * 0.01
+    const totalDamageBonus =
+        input.damageBonus + input.elementalDamageBonus + input.typeDamageBonus
+    const dmgBoostMultiplier = 1 + totalDamageBonus * 0.01
+
+    const nonCritical =
+        baseDamage *
+        originalDmgMultiplier *
+        dmgBoostMultiplier *
+        shared.defenseMultiplier *
+        shared.resistanceMultiplier *
+        shared.vulnerabilityMultiplier *
+        shared.mitigationMultiplier *
+        shared.brokenMultiplier
+
+    return {
+        baseDamage,
+        originalDmgMultiplier,
+        damageBoostMultiplier: dmgBoostMultiplier,
+        ...shared,
+        nonCritical,
+        critical: nonCritical,
+        expected: nonCritical,
+    }
+}
+
 export function calculateDamage(input: DamageCalculationInput): DamageCalculationResult {
     switch (input.damageType) {
         case "elation":
             return calculateElationDamage(input)
         case "superBreak":
             return calculateSuperBreakDamage(input)
+        case "dot":
+            return calculateDotDamage(input)
         case "general":
         default:
             return calculateGeneralDamage(input)

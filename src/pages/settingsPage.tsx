@@ -31,8 +31,8 @@ import {
     type StoredCharacterBuild,
     type DatabaseExportData
 } from "@/lib/indexedDB"
-import type { StoredLightCone } from "@/schema/lightCone"
-import type { StoredRelic } from "@/schema/savedRelic"
+import type { StoredLightCone } from "@/schemas/lightCone"
+import type { StoredRelic } from "@/schemas/savedRelic"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"

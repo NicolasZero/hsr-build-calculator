@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { visibleBuff, chartData } from "@/const/buffType"
-import type { BuffType, ChartData } from "@/schema/buffData"
+import type { BuffType, ChartData } from "@/schemas/buffData"
 
 function StatsChart({ data = chartData }: { data?: ChartData[] }) {
     const { t } = useTranslation("stats")

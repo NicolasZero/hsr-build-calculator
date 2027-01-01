@@ -10,7 +10,7 @@ La página principal ofrece accesos directos para crear personajes, artefactos y
 
 ### Registrar personajes
 
-Permite configurar las estadísticas base, artefactos, conos de luz, reliquias y buffs de un personaje. Los personajes pueden guardarse y editarse posteriormente.
+Permite configurar las estadísticas base, artefactos, conos de luz, reliquias, buffs y un kit de habilidades por personaje. El kit incluye plantillas rápidas, multiplicadores, distribución de impactos y efectos secundarios; se guarda junto con el personaje.
 
 ### Personajes guardados
 
@@ -23,6 +23,8 @@ Permite crear equipos con hasta cuatro personajes guardados y consultar los buff
 ### Calculador de daño
 
 Calcula daño general, de Exultación y de Ultra Ruptura. También permite configurar varios enemigos, resistencia elemental, debilidades, objetivo único o múltiples objetivos y revisar el historial de ataques.
+
+El simulador de combate usa las habilidades guardadas de cada personaje y aplica el kit DPS de objetivo único a personajes antiguos que todavía no tengan uno.
 
 ### Calculador de velocidad
 

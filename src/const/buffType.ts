@@ -1,4 +1,4 @@
-import type { BuffType, Origen, Target, StatBuffDependent, ChartData } from "@/schema/buffData"
+import type { BuffType, Origen, Target, StatBuffDependent, ChartData } from "@/schemas/buffData"
 
 // Todo los tipos de buffos para el funcionamiento del sistema
 export const buffType: BuffType[] = [

@@ -1,4 +1,4 @@
-import type { statsType } from "@/schema/stats"
+import type { statsType } from "@/schemas/stats"
 
 // Ahora excluimos las que no apliquen
 export type SubStatsType = Exclude<

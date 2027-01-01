@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
-import type { BuffType } from "@/schema/buffData"
-import type { AttackType, Element } from "@/schema/statsData"
+import type { BuffType } from "@/schemas/buffData"
+import type { AttackType, Element } from "@/schemas/statsData"
 
 export function getBuffLabel(
     t: TFunction,

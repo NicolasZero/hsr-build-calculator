@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react"
-import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import Loader from "@/components/layout/loader"
 import { ActionControls } from "@/components/combat/ActionControls"
 import { ActionOrderPanel, type ActionOrderEntry } from "@/components/combat/ActionOrderPanel"
 import { AllyHud } from "@/components/combat/AllyHud"
+import { CombatSetup } from "@/components/combat/CombatSetup"
 import { CombatLogPanel } from "@/components/combat/CombatLogPanel"
 import { EnemyModal } from "@/components/combat/EnemyModal"
 import { EnemyStage } from "@/components/combat/EnemyStage"
@@ -32,15 +31,38 @@ import {
     type CombatEnemy,
     type CombatState,
 } from "@/utils/combatSimulator"
-import type { EnemyData } from "@/schema/enemyData"
+import type { EnemyData } from "@/schemas/enemyData"
 
 export default function CombatSimulatorPage() {
     const { t } = useTranslation()
-    const { teamMembers, teamStats, isLoading, error } = useTeam()
+    const {
+        teamMembers,
+        teamStats,
+        savedCharacters,
+        buildsById,
+        currentTeamCharacterIds,
+        setTeamSlot,
+        teams,
+        loadTeam,
+        isLoading,
+        error,
+    } = useTeam()
     const roster = useMemo(() => createParty(teamMembers, teamStats), [teamMembers, teamStats])
     const rosterKey = teamMembers.map((member) =>
         `${member.id}:${member.build.updatedAt}:${JSON.stringify(teamStats[member.id]?.total ?? null)}`
     ).join("|")
+    const [combatStarted, setCombatStarted] = useState(false)
+    const [setupEnemies, setSetupEnemies] = useState<CombatEnemy[]>(() => [{
+        id: "enemy-0",
+        data: createDefaultEnemy(0),
+        shield: 0,
+        activeEffects: [],
+        activeDots: [],
+        nextActionAt: 0,
+    }])
+    const [enemyDraft, setEnemyDraft] = useState<EnemyData | null>(null)
+    const [editingEnemyId, setEditingEnemyId] = useState<string | null>(null)
+    const modalTitle = editingEnemyId ? t("combat.editEnemy") : t("combat.addEnemyTitle")
 
     if (isLoading) {
         return <main className="mx-auto w-full max-w-6xl p-4 md:px-8"><Loader /></main>
@@ -54,38 +76,128 @@ export default function CombatSimulatorPage() {
         )
     }
 
-    if (teamMembers.length === 0) {
-        return (
-            <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl items-center justify-center p-4 md:px-8">
-                <Card className="w-full max-w-lg text-center">
-                    <CardHeader>
-                        <CardTitle>{t("combat.teamEmpty")}</CardTitle>
-                        <CardDescription>{t("combat.selectTeam")}</CardDescription>
-                    </CardHeader>
-                    <CardContent><Button asChild><Link to="/teams">{t("combat.configureTeam")}</Link></Button></CardContent>
-                </Card>
-            </main>
-        )
+    const openAddEnemy = () => {
+        if (setupEnemies.length >= MAX_COMBAT_ENEMIES) return
+        const draft = createDefaultEnemy(setupEnemies.length)
+        draft.name = `${t("combat.enemy")} ${setupEnemies.length + 1}`
+        setEditingEnemyId(null)
+        setEnemyDraft(draft)
     }
 
-    return <CombatSimulatorBattle key={rosterKey} roster={roster} />
+    const openEditEnemy = (enemy: CombatEnemy) => {
+        setEditingEnemyId(enemy.id)
+        setEnemyDraft({
+            ...enemy.data,
+            elementalResistance: { ...enemy.data.elementalResistance },
+            weaknesses: [...(enemy.data.weaknesses ?? [enemy.data.weakness])],
+        })
+    }
+
+    const saveEnemy = (data: EnemyData) => {
+        if (editingEnemyId) {
+            setSetupEnemies((current) => current.map((enemy) =>
+                enemy.id === editingEnemyId ? { ...enemy, data } : enemy
+            ))
+        } else {
+            setSetupEnemies((current) => {
+                if (current.length >= MAX_COMBAT_ENEMIES) return current
+                return [...current, {
+                    id: crypto.randomUUID(),
+                    data,
+                    shield: 0,
+                    activeEffects: [],
+                    activeDots: [],
+                    nextActionAt: 0,
+                }]
+            })
+        }
+        setEnemyDraft(null)
+        setEditingEnemyId(null)
+    }
+
+    const removeSetupEnemy = (id: string) => {
+        if (setupEnemies.length <= 1) return
+        setSetupEnemies((current) => current.filter((enemy) => enemy.id !== id))
+    }
+
+    if (combatStarted) {
+        return <CombatSimulatorBattle key={rosterKey} roster={roster} initialEnemies={setupEnemies} />
+    }
+
+    return (
+        <>
+            <CombatSetup
+                characters={savedCharacters}
+                teams={teams}
+                buildsById={buildsById}
+                characterIds={currentTeamCharacterIds}
+                enemies={setupEnemies}
+                onSetTeamSlot={setTeamSlot}
+                onLoadTeam={loadTeam}
+                onAddEnemy={openAddEnemy}
+                onEditEnemy={openEditEnemy}
+                onRemoveEnemy={removeSetupEnemy}
+                onStart={() => setCombatStarted(true)}
+            />
+            <EnemyModal
+                open={enemyDraft !== null}
+                enemy={enemyDraft}
+                title={modalTitle}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setEnemyDraft(null)
+                        setEditingEnemyId(null)
+                    }
+                }}
+                onDraftChange={setEnemyDraft}
+                onSave={saveEnemy}
+            />
+        </>
+    )
 }
 
-function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createParty> }) {
-    const [battle, setBattle] = useState<CombatState>(() => createInitialState(roster))
-    const [targetId, setTargetId] = useState("enemy-0")
+function createBattleState(roster: ReturnType<typeof createParty>, initialEnemies: CombatEnemy[]): CombatState {
+    const state = createInitialState(roster)
+    return {
+        ...state,
+        enemies: initialEnemies.map((enemy) => ({
+            ...enemy,
+            data: {
+                ...enemy.data,
+                elementalResistance: { ...enemy.data.elementalResistance },
+                weaknesses: [...(enemy.data.weaknesses ?? [enemy.data.weakness])],
+            },
+            shield: enemy.shield ?? 0,
+            activeEffects: [...(enemy.activeEffects ?? [])],
+            activeDots: [...(enemy.activeDots ?? [])],
+            nextActionAt: 0,
+        })),
+    }
+}
+
+function CombatSimulatorBattle({
+    roster,
+    initialEnemies,
+}: {
+    roster: ReturnType<typeof createParty>
+    initialEnemies: CombatEnemy[]
+}) {
+    const [battle, setBattle] = useState<CombatState>(() => createBattleState(roster, initialEnemies))
+    const [targetId, setTargetId] = useState(initialEnemies[0]?.id ?? "")
+    const [allyTargetId, setAllyTargetId] = useState<number | null>(roster[0]?.id ?? null)
     const [targetMode, setTargetMode] = useState<ActionTargetMode>("single")
     const [selectedAction, setSelectedAction] = useState<ActionType>("basic")
+    const [summary, setSummary] = useState<CombatSummary | null>(null)
+    const [orderCompact, setOrderCompact] = useState(false)
+    const [logCompact, setLogCompact] = useState(false)
     const [enemyDraft, setEnemyDraft] = useState<EnemyData | null>(null)
     const [editingEnemyId, setEditingEnemyId] = useState<string | null>(null)
-    const [summary, setSummary] = useState<CombatSummary | null>(null)
 
     const currentTurn = getNextTurn(battle)
     const actor = currentTurn?.side === "party" ? battle.party[currentTurn.index] : null
     const battleFinished = battle.status !== "ongoing"
     const { t } = useTranslation()
     const modalTitle = editingEnemyId ? t("combat.editEnemy") : t("combat.addEnemyTitle")
-
     const orderEntries: ActionOrderEntry[] = [
         ...battle.party.flatMap((member) => member.hp > 0 ? [{
             id: `ally-${member.id}`,
@@ -110,6 +222,13 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
         : Math.floor((battle.actionValue - 150) / 100) + 1
     const cycleEndAV = cycle === 0 ? 150 : 150 + cycle * 100
     const cycleAvRemaining = Math.max(0, cycleEndAV - battle.actionValue)
+    const panelGridClass = orderCompact
+        ? logCompact
+            ? "lg:grid-cols-[minmax(6rem,0.38fr)_minmax(0,2.4fr)_minmax(6rem,0.38fr)]"
+            : "lg:grid-cols-[minmax(6rem,0.38fr)_minmax(0,2.4fr)_minmax(11rem,1fr)]"
+        : logCompact
+            ? "lg:grid-cols-[minmax(9rem,0.7fr)_minmax(0,2.4fr)_minmax(6rem,0.38fr)]"
+            : "lg:grid-cols-[minmax(9rem,0.7fr)_minmax(0,2.4fr)_minmax(11rem,1fr)]"
 
     const nextTurn = () => {
         if (battleFinished) return
@@ -117,26 +236,25 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
             setBattle((current) => resolveEnemyTurns(current))
             return
         }
-        if (actor) setBattle((current) => performAction(current, selectedAction, targetId, targetMode))
+        if (actor) setBattle((current) => performAction(current, selectedAction, targetId, targetMode, allyTargetId))
     }
 
     const executeAction = () => {
         if (!actor || battleFinished) return
-        setBattle((current) => performAction(current, selectedAction, targetId, targetMode))
+        setBattle((current) => performAction(current, selectedAction, targetId, targetMode, allyTargetId))
     }
 
     const activateUltimate = (memberId: number) => {
         if (battleFinished) return
-        setBattle((current) => performUltimate(current, memberId, targetId, targetMode))
+        setBattle((current) => performUltimate(current, memberId, targetId, targetMode, allyTargetId))
     }
 
     const restart = () => {
-        setBattle(createInitialState(roster))
-        setTargetId("enemy-0")
+        setBattle(createBattleState(roster, initialEnemies))
+        setTargetId(initialEnemies[0]?.id ?? "")
+        setAllyTargetId(roster[0]?.id ?? null)
         setTargetMode("single")
         setSelectedAction("basic")
-        setEnemyDraft(null)
-        setEditingEnemyId(null)
         setSummary(null)
     }
 
@@ -153,7 +271,7 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
     const openAddEnemy = () => {
         if (battle.enemies.length >= MAX_COMBAT_ENEMIES) return
         const draft = createDefaultEnemy(battle.enemies.length)
-        draft.name = `Enemigo ${battle.enemies.length + 1}`
+        draft.name = `${t("combat.enemy")} ${battle.enemies.length + 1}`
         setEditingEnemyId(null)
         setEnemyDraft(draft)
     }
@@ -181,6 +299,9 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
                     enemies: [...current.enemies, {
                         id: crypto.randomUUID(),
                         data,
+                        shield: 0,
+                        activeEffects: [],
+                        activeDots: [],
                         nextActionAt: current.actionValue,
                     }],
                 }
@@ -214,8 +335,8 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
                 onRestart={restart}
                 onCloseSummary={() => setSummary(null)}
             />
-            <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(150px,0.7fr)_minmax(360px,2.4fr)_minmax(250px,1fr)]">
-                <ActionOrderPanel entries={orderEntries} status={battle.status} />
+            <div className={`grid min-h-0 flex-1 gap-3 p-3 ${panelGridClass}`}>
+                <ActionOrderPanel entries={orderEntries} status={battle.status} compact={orderCompact} onToggleCompact={() => setOrderCompact((compact) => !compact)} />
                 <EnemyStage
                     enemies={battle.enemies}
                     targetId={targetId}
@@ -227,7 +348,7 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
                     onEditEnemy={openEditEnemy}
                     onRemoveEnemy={removeEnemy}
                 />
-                <CombatLogPanel entries={battle.log} actionValue={battle.actionValue} onClear={clearLog} />
+                <CombatLogPanel entries={battle.log} actionValue={battle.actionValue} onClear={clearLog} compact={logCompact} onToggleCompact={() => setLogCompact((compact) => !compact)} />
             </div>
             <footer className="space-y-3 border-t border-border bg-background/95 p-3 md:px-4">
                 <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(330px,0.75fr)]">
@@ -239,8 +360,10 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
                     />
                     <ActionControls
                         actor={actor}
+                        party={battle.party}
                         enemies={battle.enemies}
                         targetId={targetId}
+                        allyTargetId={allyTargetId}
                         targetMode={targetMode}
                         selectedAction={selectedAction}
                         skillPoints={battle.skillPoints}
@@ -250,6 +373,7 @@ function CombatSimulatorBattle({ roster }: { roster: ReturnType<typeof createPar
                             skill: getActionDamagePreview(actor, battle.enemies, targetId, targetMode, "skill"),
                         }}
                         onTargetChange={setTargetId}
+                        onAllyTargetChange={setAllyTargetId}
                         onActionChange={setSelectedAction}
                         onTargetModeChange={setTargetMode}
                         onExecute={executeAction}

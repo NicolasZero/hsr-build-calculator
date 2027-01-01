@@ -1,5 +1,6 @@
 import path from "path"
-import { defineConfig
+import {
+  defineConfig
   // , type PluginOption 
 } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
@@ -29,7 +30,7 @@ export default defineConfig({
   server: {
     watch: {
       ignored: [
-        '/docs/**'
+        path.resolve(import.meta.dirname, "./docs/**")
       ]
     }
   },

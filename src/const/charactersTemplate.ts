@@ -1,4 +1,4 @@
-import type { Character } from "@/schema/character"
+import type { Character } from "@/schemas/character"
 
 export const characterDefault: Character = {
     name: '',

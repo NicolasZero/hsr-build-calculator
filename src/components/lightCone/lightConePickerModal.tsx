@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useBlobUrl } from "@/hooks/useBlobUrl"
-import type { StoredLightCone } from "@/schema/lightCone"
-import type { PlayablePath } from "@/schema/statsData"
+import type { StoredLightCone } from "@/schemas/lightCone"
+import type { PlayablePath } from "@/schemas/statsData"
 import { playablebPath } from "@/const/path"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -176,10 +176,10 @@ export default function LightConePickerModal({
                             </Select>
                             <Button
                                 value={sortDirection}
-                                onClick={() => setSortDirection(sortDirection === "asc" ? "desc": "asc")}
+                                onClick={() => setSortDirection(sortDirection === "asc" ? "desc" : "asc")}
                                 disabled={sortStat === "none"}
                             >
-                                {sortDirection === "asc" ? "DESC": "ASC"}
+                                {sortDirection === "asc" ? "DESC" : "ASC"}
                             </Button>
                         </div>
                     </div>

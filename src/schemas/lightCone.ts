@@ -1,5 +1,5 @@
 import type { BuffData } from "@/schema/buffData"
-import type { PlayablePath } from "@/schema/statsData"
+import type { PlayablePath } from "@/schemas/statsData"
 
 export interface SavedLightCone {
     id?: number;

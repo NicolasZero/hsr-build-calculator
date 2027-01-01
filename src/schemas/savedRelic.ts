@@ -1,5 +1,5 @@
 import type { BuffData } from "@/schema/buffData"
-import type { MainStat, SubStat } from "@/schema/relicData"
+import type { MainStat, SubStat } from "@/schemas/relicData"
 
 export interface SavedRelic {
     id?: number

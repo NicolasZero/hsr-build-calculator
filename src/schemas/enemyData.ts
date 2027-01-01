@@ -1,4 +1,4 @@
-import type { Element } from "@/schema/statsData"
+import type { Element } from "@/schemas/statsData"
 
 export interface EnemyData {
     name: string // Nombre

@@ -1,4 +1,4 @@
-import type { RelicData, MainStatsType, SubStatsType, PieceName } from "@/schema/relicData";
+import type { RelicData, MainStatsType, SubStatsType, PieceName } from "@/schemas/relicData";
 
 export const subStats: SubStatsType[] = [
     "hpFlat",

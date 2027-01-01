@@ -1,5 +1,5 @@
 import { isDuplicateBuff, parseBuffFormData } from "@/utils/buffForm"
-import type { BuffData, Origen } from "@/schema/buffData"
+import type { BuffData, Origen } from "@/schemas/buffData"
 
 interface BuffListResult {
     nextBuffs?: BuffData[]

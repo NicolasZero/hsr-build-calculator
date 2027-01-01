@@ -2,8 +2,8 @@
 import { buffOrigin, buffTarget, buffType, statBuffDependiente } from "@/const/buffType"
 import { ELEMENTS } from "@/const/element"
 import { TEAM_SIZE } from "@/const/team"
-import type { BuffData, Origen, StatBuffDependent, Target } from "@/schema/buffData"
-import type { AttackType, Element } from "@/schema/statsData"
+import type { BuffData, Origen, StatBuffDependent, Target } from "@/schemas/buffData"
+import type { AttackType, Element } from "@/schemas/statsData"
 
 export function isOption<T extends readonly string[]>(
     options: T,

@@ -1,7 +1,7 @@
-import type { BuffData } from "@/schema/buffData"
-import type { Character } from "@/schema/character"
+import type { BuffData } from "@/schemas/buffData"
+import type { Character } from "@/schemas/character"
 import type { StoredCharacterBuild } from "@/lib/indexedDB"
-import type { StoredLightCone } from "@/schema/lightCone"
+import type { StoredLightCone } from "@/schemas/lightCone"
 
 const getEquippedLightCone = (
     character: Character,

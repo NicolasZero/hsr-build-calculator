@@ -1,8 +1,8 @@
 import { valueByMainStat } from "@/const/relicStats"
-import type { BuffData, StatBuffDependent, TotalStatsValues } from "@/schema/buffData"
-import type { Character } from "@/schema/character"
-import type { RelicData } from "@/schema/relicData"
-import type { AttackType, Element } from "@/schema/statsData"
+import type { BuffData, StatBuffDependent, TotalStatsValues } from "@/schemas/buffData"
+import type { Character } from "@/schemas/character"
+import type { RelicData } from "@/schemas/relicData"
+import type { AttackType, Element } from "@/schemas/statsData"
 import { attackType } from "@/const/battleData"
 import { ELEMENTS } from "@/const/element"
 

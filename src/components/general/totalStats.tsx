@@ -1,5 +1,5 @@
-import type { Character } from "@/schema/character"
-import type { BuffType, TotalStatsValues } from "@/schema/buffData"
+import type { Character } from "@/schemas/character"
+import type { BuffType, TotalStatsValues } from "@/schemas/buffData"
 import { useTranslation } from "react-i18next"
 import { Suspense, useState, lazy } from "react"
 import { Button } from "@/components/ui/button"

@@ -8,7 +8,7 @@ import {
     TreeIcon,
     WindIcon,
 } from "@phosphor-icons/react"
-import type { Element } from "@/schema/statsData"
+import type { Element } from "@/schemas/statsData"
 
 const ELEMENT_ICONS = {
     fire: FireIcon,

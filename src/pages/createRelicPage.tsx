@@ -8,9 +8,9 @@ import RelicSelector from "@/components/relic/relicSelector"
 import BuffsSelector from "@/components/general/buffsSelector"
 import RelicPickerModal from "@/components/relic/relicPickerModal"
 import { eliminarReliquia, guardarReliquia, obtenerReliquias } from "@/lib/indexedDB"
-import type { BuffData } from "@/schema/buffData"
-import type { RelicData } from "@/schema/relicData"
-import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
+import type { BuffData } from "@/schemas/buffData"
+import type { RelicData } from "@/schemas/relicData"
+import type { SavedRelic, StoredRelic } from "@/schemas/savedRelic"
 
 const initialForm = (): SavedRelic => ({
     name: "",

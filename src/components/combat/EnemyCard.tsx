@@ -62,6 +62,19 @@ export function EnemyCard({ enemy, selected, disabled, onSelect, onEdit, onRemov
                     </span>
                 ))}
             </div>
+            {enemy.activeDots.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                    {enemy.activeDots.map((dot) => (
+                        <span
+                            key={dot.id}
+                            className={`rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium ${elementColors[dot.damageType] ?? "text-foreground"}`}
+                        >
+                            {t(`skillKit.dotTypes.${dot.dotType}`)}
+                            {dot.stacks > 1 ? ` x${dot.stacks}` : ""} ({dot.turnsRemaining})
+                        </span>
+                    ))}
+                </div>
+            )}
             <div className="mt-3 flex justify-end gap-1 border-t border-border pt-2">
                 <Button type="button" size="sm" variant="ghost" className="h-7 px-2" onClick={onEdit} disabled={disabled}>
                     <PencilSimpleIcon size={14} /> {t("combat.edit")}

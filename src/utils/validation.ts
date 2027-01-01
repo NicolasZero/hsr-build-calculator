@@ -1,4 +1,4 @@
-import type { Character } from "@/schema/character";
+import type { Character } from "@/schemas/character";
 import type { TFunction } from "i18next"
 
 export interface ValidationResult {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { Character } from "@/schema/character"
-import type { BuffData } from "@/schema/buffData"
-import type { RelicData } from "@/schema/relicData"
+import type { Character } from "@/schemas/character"
+import type { BuffData } from "@/schemas/buffData"
+import type { RelicData } from "@/schemas/relicData"
 import { TEAM_SIZE } from "@/const/team"
 import { createDefaultCharacter } from "@/const/charactersTemplate"
 import { createDefaultRelics } from "@/const/relicStats"
@@ -20,8 +20,8 @@ import {
     obtenerReliquias,
 } from "@/lib/indexedDB"
 import type { StoredCharacterBuild, StoredTeam } from "@/lib/indexedDB"
-import type { StoredLightCone } from "@/schema/lightCone"
-import type { SavedRelic, StoredRelic } from "@/schema/savedRelic"
+import type { StoredLightCone } from "@/schemas/lightCone"
+import type { SavedRelic, StoredRelic } from "@/schemas/savedRelic"
 import { applyLightConeToBuild, getBuffsWithLightCone, getCharacterWithLightCone } from "@/lib/lightConeBuild"
 import {
     applyRelicSetToBuild,
@@ -29,7 +29,7 @@ import {
     getRelicsWithEquippedSet,
 } from "@/lib/relicBuild"
 import { calculateFase1Stats, calculateTotalStats } from "@/utils/calculateTotalStats"
-import type { TotalStatsValues } from "@/schema/buffData"
+import type { TotalStatsValues } from "@/schemas/buffData"
 import type { TeamSnapshot } from "@/utils/calculateTotalStats"
 import {
     CharacterContext,

@@ -15,6 +15,9 @@ import { getEquippedRelicSet } from '@/lib/relicBuild'
 import { guardarConoLuz, guardarReliquia } from '@/lib/indexedDB'
 import { createDefaultRelics } from '@/const/relicStats'
 import { buffOrigin } from '@/const/buffType'
+import { SkillKitEditor } from '@/components/characters/skillKitEditor'
+import type { CharacterSkillKit } from '@/types/skillKit'
+import { characterSkillKitSchema } from '@/schemas/skillKitSchema'
 // import { MoreInfo } from "@/components/general/moreInfo"
 
 const TotalStats = lazy(() => import('@/components/characters/characterStats'))
@@ -22,7 +25,9 @@ const TotalStats = lazy(() => import('@/components/characters/characterStats'))
 export default function TeamBuilderPage() {
     const [isSaving, setIsSaving] = useState<boolean>(false)
     const [isCharacterModalOpen, setIsCharacterModalOpen] = useState(false)
+    const [activeTab, setActiveTab] = useState<'character' | 'skillKit'>('character')
     const { t } = useTranslation('builder');
+    const { t: tCommon } = useTranslation();
 
     const {
         character,
@@ -46,6 +51,16 @@ export default function TeamBuilderPage() {
     type SaveType = 'Updated' | 'SavedNew' | 'Saved'
 
     const handleSave = async (saveType: SaveType = 'Updated') => {
+        if (character.skillKit) {
+            const kitValidation = characterSkillKitSchema.safeParse(character.skillKit)
+            if (!kitValidation.success) {
+                toast.error(tCommon('skillKit.invalidKit'), {
+                    description: kitValidation.error.issues.map((issue) => issue.message).join(', '),
+                })
+                return
+            }
+        }
+
         const { isValid, errors } = validation(character, t)
 
         if (!isValid) {
@@ -75,6 +90,7 @@ export default function TeamBuilderPage() {
 
     const handleNewCharacter = () => {
         resetCharacter()
+        setActiveTab('character')
         toast.success(t('alerts.characterReset'))
     }
 
@@ -172,52 +188,82 @@ export default function TeamBuilderPage() {
                 </div>
             </header>
 
-            <BaseData />
+            <div className="flex flex-wrap gap-2 border-b pb-3" role="tablist" aria-label={t('builder.title')}>
+                <Button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'character'}
+                    variant={activeTab === 'character' ? 'default' : 'outline'}
+                    onClick={() => setActiveTab('character')}
+                >
+                    {tCommon('skillKit.characterTab')}
+                </Button>
+                <Button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'skillKit'}
+                    variant={activeTab === 'skillKit' ? 'default' : 'outline'}
+                    onClick={() => setActiveTab('skillKit')}
+                >
+                    {tCommon('skillKit.title')}
+                </Button>
+            </div>
 
-            <section className='bg-muted/40 px-4 py-2 border'>
-                <div className="flex max-sm:flex-col mb-3 justify-between gap-3 items-center">
-                    <div>
-                        <h2 className="text-xl font-semibold text-primary">Equipamiento del personaje</h2>
-                        <p className="text-sm text-muted-foreground">
-                            Equipa un set de artefactos que hayas guardado o crea uno nuevo para este personaje
-                        </p>
-                    </div>
+            {activeTab === 'character' ? (
+                <>
+                    <BaseData />
 
-                    <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
-                        {equippedRelicSet ? "Cambiar set" : "Equipar set"}
-                    </Button>
-                </div>
-                <RelicSelector />
-            </section>
+                    <section className='bg-muted/40 px-4 py-2 border'>
+                        <div className="flex max-sm:flex-col mb-3 justify-between gap-3 items-center">
+                            <div>
+                                <h2 className="text-xl font-semibold text-primary">Equipamiento del personaje</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Equipa un set de artefactos que hayas guardado o crea uno nuevo para este personaje
+                                </p>
+                            </div>
 
-            <BuffsSelector
-                className='bg-muted/40 px-4 py-2 border'
-                allowedOrigins={buffOrigin.filter((origin) => origin !== "lightCone" && origin !== "setBonus")}
-            />
+                            <Button type="button" variant="outline" onClick={() => setIsRelicPickerOpen(true)}>
+                                {equippedRelicSet ? "Cambiar set" : "Equipar set"}
+                            </Button>
+                        </div>
+                        <RelicSelector />
+                    </section>
 
-            <EquippedBuffsSection
-                title="Buffs del cono de luz"
-                buffs={equippedLightCone?.buffs ?? []}
-                onToggleStatus={equippedLightCone ? (buffId) => void handleToggleLightConeBuffStatus(buffId) : undefined}
-                emptyMessage={equippedLightCone
-                    ? `${equippedLightCone.name} no tiene buffs registrados.`
-                    : "Equipa un cono de luz para ver sus buffs."}
-            />
+                    <BuffsSelector
+                        className='bg-muted/40 px-4 py-2 border'
+                        allowedOrigins={buffOrigin.filter((origin) => origin !== "lightCone" && origin !== "setBonus")}
+                    />
 
-            <EquippedBuffsSection
-                title="Buffs de los artefactos"
-                buffs={equippedRelicSet?.buffs ?? []}
-                onToggleStatus={equippedRelicSet ? (buffId) => void handleToggleRelicSetBuffStatus(buffId) : undefined}
-                emptyMessage={equippedRelicSet
-                    ? `${equippedRelicSet.name} no tiene buffs registrados.`
-                    : character.relicSetId !== undefined
-                        ? "El set equipado ya no está disponible."
-                        : "Equipa un set de reliquias para ver sus buffs."}
-            />
+                    <EquippedBuffsSection
+                        title="Buffs del cono de luz"
+                        buffs={equippedLightCone?.buffs ?? []}
+                        onToggleStatus={equippedLightCone ? (buffId) => void handleToggleLightConeBuffStatus(buffId) : undefined}
+                        emptyMessage={equippedLightCone
+                            ? `${equippedLightCone.name} no tiene buffs registrados.`
+                            : "Equipa un cono de luz para ver sus buffs."}
+                    />
 
-            <Suspense fallback={<div>Cargando gráfico...</div>}>
-                <TotalStats className="bg-muted/40 px-4 py-2 border" />
-            </Suspense>
+                    <EquippedBuffsSection
+                        title="Buffs de los artefactos"
+                        buffs={equippedRelicSet?.buffs ?? []}
+                        onToggleStatus={equippedRelicSet ? (buffId) => void handleToggleRelicSetBuffStatus(buffId) : undefined}
+                        emptyMessage={equippedRelicSet
+                            ? `${equippedRelicSet.name} no tiene buffs registrados.`
+                            : character.relicSetId !== undefined
+                                ? "El set equipado ya no está disponible."
+                                : "Equipa un set de reliquias para ver sus buffs."}
+                    />
+
+                    <Suspense fallback={<div>Cargando gráfico...</div>}>
+                        <TotalStats className="bg-muted/40 px-4 py-2 border" />
+                    </Suspense>
+                </>
+            ) : (
+                <SkillKitEditor
+                    skillKit={character.skillKit}
+                    onChange={(skillKit: CharacterSkillKit) => editCharacter({ name: 'skillKit', value: skillKit })}
+                />
+            )}
 
             <CharacterPickerModal
                 open={isCharacterModalOpen}

@@ -1,6 +1,6 @@
-﻿import { enemyDefault } from "@/const/enemyTemplate"
-import type { EnemyData } from "@/schema/enemyData"
-import type { AttackType, Element } from "@/schema/statsData"
+import { enemyDefault } from "@/const/enemyTemplate"
+import type { EnemyData } from "@/schemas/enemyData"
+import type { AttackType, Element } from "@/schemas/statsData"
 import type { DamageCalculationResult, DamageType } from "@/utils/calculateDamage"
 
 export type AttackStat = "atk" | "hp" | "def"
@@ -15,6 +15,7 @@ export const DAMAGE_TYPE_LABELS: Record<DamageType, string> = {
     general: "Daño General",
     elation: "Exultación",
     superBreak: "Ultra Ruptura",
+    dot: "Daño en el Tiempo (DoT)",
 }
 
 export const MAX_ENEMIES = 7

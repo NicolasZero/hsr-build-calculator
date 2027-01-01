@@ -16,8 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTeam } from "@/contexts/teamContext"
 import Loader from "@/components/layout/loader"
 import { attackTarget, attackType } from "@/const/battleData"
-import type { EnemyData } from "@/schema/enemyData"
-import type { AttackTarget, AttackType, Element } from "@/schema/statsData"
+import type { EnemyData } from "@/schemas/enemyData"
+import type { AttackTarget, AttackType, Element } from "@/schemas/statsData"
 import type { StoredTeam } from "@/lib/indexedDB"
 import { LoadTeamModal } from "@/components/myTeam/loadTeamModal"
 import CharacterPickerModal from "@/components/characters/CharacterPickerModal"
@@ -741,7 +741,7 @@ export default function DamageCalculatorPage() {
                                         onChange={(event) => setCertifiedBanger(event.target.value)}
                                     />
                                 </Field>
-                                
+
                             )}
                         </div>
                     )}
@@ -772,8 +772,8 @@ export default function DamageCalculatorPage() {
                         </div>
                     )}
 
-                        {selectionMode === "team" && teamMembers.length > 0 ? (
-                            <>
+                    {selectionMode === "team" && teamMembers.length > 0 ? (
+                        <>
 
                             <p className="text-sm mt-3">Personaje que ataca</p>
                             <div className="flex flex-wrap gap-2">
@@ -790,16 +790,16 @@ export default function DamageCalculatorPage() {
                                     />
                                 ))}
                             </div>
-                            </>
-                        ) : selectionMode === "team" ? (
-                            <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
-                                Selecciona un equipo
-                            </p>
-                        ) : (
-                            <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
-                                {chosenMember ? `Personaje que ataca: ${chosenMember.name}` : "Selecciona un personaje guardado"}
-                            </p>
-                        )}
+                        </>
+                    ) : selectionMode === "team" ? (
+                        <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
+                            Selecciona un equipo
+                        </p>
+                    ) : (
+                        <p className="border border-dashed mt-3 px-3 py-2 text-sm text-muted-foreground w-fit">
+                            {chosenMember ? `Personaje que ataca: ${chosenMember.name}` : "Selecciona un personaje guardado"}
+                        </p>
+                    )}
 
                 </section>
 

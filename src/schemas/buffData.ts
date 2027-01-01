@@ -1,4 +1,4 @@
-import type { AttackType, Element } from "@/schema/statsData"
+import type { AttackType, Element } from "@/schemas/statsData"
 
 export interface BuffData {
     id: string

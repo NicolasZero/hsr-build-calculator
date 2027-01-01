@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { subStats, relics as relicPieces, mainStatsByType, valueByMainStat } from "@/const/relicStats"
-import type { RelicData, SubStatsType, MainStatsType, PieceName } from "@/schema/relicData"
+import type { RelicData, SubStatsType, MainStatsType, PieceName } from "@/schemas/relicData"
 import { useState } from "react"
 import { PlusIcon, XIcon } from "@phosphor-icons/react"
 import { useCharacter } from "@/contexts/teamContext"
@@ -86,7 +86,7 @@ export default function RelicSelector({ className, value, onChange }: RelicSelec
     }
 
     return (
-        <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4",className)}>
+        <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4", className)}>
             {/* <header className="col-span-full">
                 <h2 className="text-xl font-semibold text-primary">{t('relics.title')}</h2>
                 <p className="text-sm text-muted-foreground">{t('relics.description')}</p>
